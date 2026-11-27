@@ -9,18 +9,12 @@
 
 //----------------------URL BASE DEL SITIO----------------------
 //--Compara la carpeta del proyecto con la raíz del servidor web (DOCUMENT_ROOT):
-//--  proyecto en C:/.../WORK/Sistema_Consultas y raíz en C:/.../WORK -> SITE_URL = '/Sistema_Consultas'
-//--  si el proyecto ES la raíz (servidor, virtual host, php -S)        -> SITE_URL = ''
-//--define() crea una CONSTANTE: un valor fijo que se puede usar en cualquier archivo y función.
 $raizWeb   = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
 $raizSitio = str_replace('\\', '/', dirname(__DIR__));
 define('SITE_URL', stripos($raizSitio, $raizWeb) === 0 ? substr($raizSitio, strlen($raizWeb)) : '');
 unset($raizWeb, $raizSitio);
 
 //----------------------RED DE SEGURIDAD PARA ERRORES INESPERADOS----------------------
-//--Si algo falla sin que el código lo haya previsto (ej. la base rechaza un dato)
-//--  1) el detalle se guarda en el registro de errores de PHP (para revisarlo después)
-//--  2) la persona ve un mensaje amable
 set_exception_handler(function ($ex) {
     error_log('Error no controlado: ' . $ex->getMessage() . ' en ' . $ex->getFile() . ':' . $ex->getLine());
     http_response_code(500);
@@ -43,8 +37,6 @@ const DURACION_SESION = 8 * 60 * 60;
 
 //----session_start() le dice a PHP: "voy a usar $_SESSION".
 //---$_SESSION es un arreglo que se guarda en el SERVIDOR y sobrevive entre paginas.
-//---El navegador solo guarda una cookie con el id de la sesión; estas opciones la protegen.
-//---Se llama ANTES de mostrar cualquier HTML: la cookie viaja en un encabezado.
 function iniciar_sesion()
 {
     if (session_status() === PHP_SESSION_ACTIVE) return;   //----ya estaba iniciada
@@ -73,7 +65,6 @@ function csrf_campo()
 }
 
 //-----Verifica que el token enviado por POST sea igual al de la sesión. Si no, termina la ejecución.
-//-----$token === '': sin sesión no hay token, y dos textos vacíos serían "iguales": eso también se rechaza.
 function csrf_verificar()
 {
     $token = $_SESSION['csrf'] ?? '';
@@ -124,6 +115,37 @@ function fecha_o_indefinido($fecha)
     return $texto !== '' ? $texto : texto_o_indefinido(null);
 }
 
+//----canon_o_indefinido() = el canon (DECIMAL de la base) como $1,250.00, o "Indefinido" en gris si no tiene.
+function canon_o_indefinido($canon)
+{
+    return $canon !== null && $canon !== '' ? '$' . number_format((float) $canon, 2) : texto_o_indefinido(null);
+}
+
+/*
+ * chips_venta(): la venta autorizada ("Agua, Dulces, ...") como etiquetas.
+ * ------------------------------------------------------------------------
+ * Solo se muestran las primeras $maximo; el resto queda oculto detrás de un botón "+N más"
+ * y js/tabla.js despliega solas las etiquetas cuando una oculta coincide con la búsqueda.
+ */
+function chips_venta($texto, $maximo = 6)
+{
+    $productos = lista_desde_comas($texto);
+    if (!$productos) return texto_o_indefinido(null);
+
+    $html = '<div class="chips">';
+    foreach ($productos as $i => $producto) {
+        //----hidden: las etiquetas de más empiezan ocultas
+        $html .= $i < $maximo
+            ? '<span class="chip">' . e($producto) . '</span>'
+            : '<span class="chip chip-extra" hidden>' . e($producto) . '</span>';
+    }
+    $extra = count($productos) - $maximo;
+    if ($extra > 0) {
+        $html .= '<button type="button" class="chip chip-mas" aria-expanded="false" data-texto="+' . $extra . ' más">+' . $extra . ' más</button>';
+    }
+    return $html . '</div>';
+}
+
 //----función que convierte una cadena separada por comas en un arreglo.
 function lista_desde_comas($texto)
 {
@@ -167,7 +189,7 @@ function formatear_incisos($texto)
 function version($archivo)
 {
     $ruta = __DIR__ . '/../' . $archivo;
-    // filemtime = fecha de última modificación del archivo (en segundos)
+    //-------filemtime = fecha de última modificación del archivo (en segundos)
     return $archivo . '?v=' . (file_exists($ruta) ? filemtime($ruta) : '0');
 }
 
@@ -189,7 +211,6 @@ function estilos($raiz, ...$archivos)
  * -----------------------------------------------------------------
  * jQuery y DataTables están guardados en js/vendor/ (no se piden a internet):
  * cargan al instante y funcionan aunque falle la conexión.
- * Al final va el script propio de la página (ej. 'convenios.js').
  */
 function scripts_tablas($raiz, $scriptPagina)
 {

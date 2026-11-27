@@ -176,6 +176,24 @@ svg {
     background: var(--fondo-th);
     color: var(--verde);
 }
+/*Botón mientras se envía (ej. "Entrando…" en la clave del parque): no se ve apagado, solo deja de responder*/
+/*".btn.btn-cargando:disabled" para ganarle a ".btn:disabled" (más abajo), que lo pondría medio transparente*/
+.btn.btn-cargando:disabled {
+    opacity: 1;
+    cursor: wait;
+}
+/*Círculo que gira dentro del botón (blanco con un pedazo transparente)*/
+.circulo-carga {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    animation: girar-boton 0.8s linear infinite;
+}
+@keyframes girar-boton {
+    to { transform: rotate(360deg); }
+}
 .btn-peligro {
     background: var(--rojo);
     color: #FFFFFF;

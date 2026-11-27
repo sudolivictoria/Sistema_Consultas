@@ -20,3 +20,6 @@ try {
     http_response_code(500);
     exit('El sistema no está disponible en este momento. Intente más tarde.');
 }
+
+//----llave secreta para buscar rápido las claves de parques y gerencias (ver inc/acceso_parque.php).
+define('CLAVE_SECRETA', 'CAMBIAR_POR_UNA_LLAVE_ALEATORIA');

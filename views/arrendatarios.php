@@ -4,10 +4,7 @@
  *                    CONSULTA PÚBLICA DE ARRENDATARIOS
  * ---------------------------------------------------------------------------
  * Cada parque solo ve SUS arrendatarios: primero se escribe la clave del parque
- * (botón "Ver mi parque") y luego se muestra la tabla con buscador + normativa
- * (PDF de normativa interna y ventana de cláusulas, iguales para todos los parques).
- * La ventana de cláusulas está aparte, en inc/modal_clausulas.php.
- * La lógica de la clave está en inc/acceso_parque.php; las ventanas y el buscador, en js/arrendatarios.js.
+ * Con la clave de una gerencia (Global, Temáticos, Naturales) se ven varios parques
  */
 $titulo     = 'Consulta de arrendatarios';
 $hojasExtra = ['formularios'];   //----estilos del campo de la clave
@@ -37,19 +34,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     //---si la clave fue incorrecta NO redirigimos: la ventana se vuelve a abrir con el error
 }
 
-//---null si todavía no ha escrito la clave de ningún parque
-$parque = parque_actual($conexion);
+//---null si todavía no ha escrito ninguna clave. Con clave de parque ve un parque;
+//---con clave de gerencia ve varios (ver acceso_actual() en inc/acceso_parque.php)
+$acceso = acceso_actual($conexion);
 
 require __DIR__ . '/../inc/publico_inicio.php';
 
-//---solo se consultan los datos cuando ya entró a un parque, y solo los de ESE parque
-if ($parque) {
+//---solo se consultan los datos cuando ya entró, y solo los de SUS parques
+if ($acceso) {
+    //---filtro_acceso() devuelve el WHERE (p.id = ?, p.tipo = ? o ninguno) y sus valores
+    [$where, $valores] = filtro_acceso($acceso);
+
     $stmt = $conexion->prepare(
-        "SELECT nombre_arrendatario, local_comercial, venta_autorizada FROM arrendatarios
-         WHERE parque_id = ? ORDER BY nombre_arrendatario"
+        "SELECT a.nombre_arrendatario, a.local_comercial, a.venta_autorizada, a.canon, p.nombre AS parque
+         FROM arrendatarios a
+         JOIN parques p ON p.id = a.parque_id
+         WHERE $where
+         ORDER BY p.nombre, a.nombre_arrendatario"
     );
-    $stmt->execute([$parque['id']]);
+    $stmt->execute($valores);
     $arrendatarios = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    //---con clave de gerencia se muestra la columna "Parque" y el filtro por parque
+    $variosParques = $acceso['parque_id'] === null;
+    if ($variosParques) {
+        $stmt = $conexion->prepare("SELECT p.nombre, p.tipo FROM parques p WHERE $where ORDER BY p.nombre");
+        $stmt->execute($valores);
+        $filasParques  = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $parquesAcceso = array_column($filasParques, 'nombre');
+
+        //---para el select: los parques separados por tipo, en este orden (los grupos vacíos no se muestran).
+        //---Solo el acceso Global ve más de un grupo; Temáticos y Naturales ven una lista simple.
+        $gruposParques = ['Temáticos' => [], 'Naturales' => [], 'Sin clasificar' => []];
+        foreach ($filasParques as $fp) {
+            $grupo = ['tematico' => 'Temáticos', 'natural' => 'Naturales'][$fp['tipo'] ?? ''] ?? 'Sin clasificar';
+            $gruposParques[$grupo][] = $fp['nombre'];
+        }
+        $gruposParques = array_filter($gruposParques);
+    }
 }
 
 //---revisa si el archivo de normativa interna existe (se usa aquí y en la ventana de cláusulas)
@@ -65,12 +87,12 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
     <p class="subtitulo">Verifique qué servicios tiene autorizados cada local comercial durante la supervisión de contratos.</p>
 </div>
 
-<?php if (!$parque): ?>
+<?php if (!$acceso): ?>
     <!-------------------SIN PARQUE: se pide la clave antes de mostrar cualquier dato------------------->
     <section class="panel acceso-parque">
         <span class="acceso-icono"><?= icono('candado', 26) ?></span>
         <h2>Ingrese a su parque</h2>
-        <p>Cada parque tiene su propia clave. Con ella verá solo los arrendatarios de su parque.</p>
+        <p>Cada parque tiene su propia clave. Con ella verá solo los arrendatarios de su parque. Las gerencias usan la clave de su gerencia.</p>
         <button type="button" id="btnVerParque" class="btn btn-primario">
             <?= icono('parque', 18) ?> Ver mi parque
         </button>
@@ -86,7 +108,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
                 <div class="icono-caja"><?= icono('candado', 22) ?></div>
                 <div class="modal-titulos">
                     <h2 id="titulo-parque">Ver mi parque</h2>
-                    <span>Escriba la clave que le proporcionaron para su parque.</span>
+                    <span>Escriba la clave que le proporcionaron para su parque o gerencia.</span>
                 </div>
                 <button type="button" class="btn-cuadrado btn-cerrar-modal" aria-label="Cerrar"><?= icono('cerrar', 18, 2.2) ?></button>
             </div>
@@ -96,7 +118,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
                     <div class="errores" role="alert"><?= e($errorClave) ?></div>
                 <?php endif; ?>
                 <div class="grupo">
-                    <label for="clave">Clave del parque</label>
+                    <label for="clave">Clave de acceso</label>
                     <div class="campo-icono">
                         <?= icono('candado') ?>
                         <!--autofocus: al abrir la ventana, el cursor queda listo para escribir la clave-->
@@ -109,7 +131,8 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
 
             <div class="modal-pie">
                 <button type="button" class="btn btn-fantasma btn-cerrar-modal">Cancelar</button>
-                <button type="submit" class="btn btn-primario">Entrar <?= icono('flecha-der', 17, 2.2) ?></button>
+                <!--id="btnEntrar": js/arrendatarios.js lo cambia a "Entrando…" con un círculo girando mientras se revisa la clave-->
+                <button type="submit" id="btnEntrar" class="btn btn-primario">Entrar <?= icono('flecha-der', 17, 2.2) ?></button>
             </div>
         </form>
     </dialog>
@@ -122,8 +145,12 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
             <span class="parque-nombre">
                 <span class="parque-icono"><?= icono('parque', 18) ?></span>
                 <span>
-                    <small>Su parque</small>
-                    <strong><?= e($parque['nombre']) ?></strong>
+                    <?php if ($variosParques): ?>
+                        <small>Su acceso · <?= count($parquesAcceso) ?> <?= count($parquesAcceso) === 1 ? 'parque' : 'parques' ?></small>
+                    <?php else: ?>
+                        <small>Su parque</small>
+                    <?php endif; ?>
+                    <strong><?= e($acceso['nombre']) ?></strong>
                 </span>
             </span>
             <form method="post">
@@ -139,6 +166,21 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
                 <?= icono('buscar', 20, 2.2) ?>
                 <input id="buscadorCustom" type="search" placeholder="Ej.: nombre del local o un producto…" autocomplete="off">
             </div>
+            <?php if ($variosParques): ?>
+                <!--Filtro por parque (solo gerencias): js/arrendatarios.js filtra la columna "Parque" con lo elegido-->
+                <label for="filtroParque" class="solo-lectores">Filtrar por parque</label>
+                <select id="filtroParque" class="entrada filtro-parque">
+                    <option value="">Todos los parques</option>
+                    <?php foreach ($gruposParques as $nombreGrupo => $nombresParques): ?>
+                        <!--<optgroup>: título del grupo dentro del select (solo si hay más de un grupo, o sea, acceso Global)-->
+                        <?php if (count($gruposParques) > 1): ?><optgroup label="<?= e($nombreGrupo) ?>"><?php endif; ?>
+                        <?php foreach ($nombresParques as $nombreParque): ?>
+                            <option value="<?= e($nombreParque) ?>"><?= e($nombreParque) ?></option>
+                        <?php endforeach; ?>
+                        <?php if (count($gruposParques) > 1): ?></optgroup><?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
         </div>
 
         <!--------------------NORMATIVA INTERNA------------>
@@ -166,30 +208,35 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
             <tr>
                 <!--anchos fijos (ver css/tablas.css): así las columnas no cambian de tamaño al pasar de página-->
                 <th scope="col" class="col-arrendatario">Arrendatario</th>
+                <?php if ($variosParques): ?>
+                    <!--col-parque: js/arrendatarios.js la OCULTA (el parque se muestra como título de grupo),
+                        pero la sigue usando para el filtro por parque y para agrupar-->
+                    <th scope="col" class="col-parque">Parque</th>
+                <?php endif; ?>
                 <th scope="col" class="col-local">Local comercial</th>
-                <th scope="col">Venta autorizada</th>
+                <th scope="col" class="col-canon">Canon</th>
+                <!--no-ordenar: js/arrendatarios.js le quita el orden a esta columna-->
+                <th scope="col" class="no-ordenar">Venta autorizada</th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($arrendatarios as $a): ?>
-                <tr>
-                    <?php $productos = lista_desde_comas($a['venta_autorizada']); ?>
+                <!--data-parque: js/arrendatarios.js lo usa para poner el título de cada parque (solo gerencias)-->
+                <tr <?= $variosParques ? 'data-parque="' . e($a['parque']) . '"' : '' ?>>
                     <!--texto_o_indefinido(): si el dato viene vacío o NULL, muestra "Indefinido"-->
                     <td data-label="Arrendatario" class="fuerte arriba"><?= e($a['nombre_arrendatario']) ?></td>
+                    <?php if ($variosParques): ?>
+                        <!--data-search: el filtro por parque compara contra el nombre limpio (sin el HTML de la pastilla)-->
+                        <td data-label="Parque" class="arriba" data-search="<?= e($a['parque']) ?>"><span class="pastilla"><?= e($a['parque']) ?></span></td>
+                    <?php endif; ?>
                     <td data-label="Local" class="arriba">
                         <span class="con-icono"><?= icono('local', 16) ?><?= texto_o_indefinido($a['local_comercial']) ?></span>
                     </td>
+                    <!--data-order: DataTables ordena por el número, no por el texto "$1,250.00" (sin canon = -1, queda al final al ordenar de mayor a menor)-->
+                    <td data-label="Canon" class="arriba numeros" data-order="<?= $a['canon'] ?? -1 ?>"><?= canon_o_indefinido($a['canon']) ?></td>
                     <td data-label="Venta" class="arriba">
-                        <!--ETIQUETA X PRODUCTO (o "Indefinido" si no hay ninguno)-->
-                        <?php if ($productos): ?>
-                            <div class="chips">
-                                <?php foreach ($productos as $producto): ?>
-                                    <span class="chip"><?= e($producto) ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <?= texto_o_indefinido(null) ?>
-                        <?php endif; ?>
+                        <!--ETIQUETA X PRODUCTO: las primeras 6 y un botón "+N más" (o "Indefinido" si no hay ninguno)-->
+                        <?= chips_venta($a['venta_autorizada']) ?>
                     </td>
                 </tr>
             <?php endforeach; ?>

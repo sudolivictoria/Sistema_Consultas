@@ -72,12 +72,19 @@
 .tabla .col-dui {
     width: 180px;
 }
-/*Arrendatarios (público): el 40% restante queda para "Venta autorizada"*/
+/*Arrendatarios (público): lo que sobra queda para "Venta autorizada".
+  col-parque solo aparece con clave de gerencia (varios parques)*/
 .tabla .col-arrendatario {
-    width: 35%;
+    width: 28%;
+}
+.tabla .col-parque {
+    width: 16%;
 }
 .tabla .col-local {
-    width: 25%;
+    width: 20%;
+}
+.tabla .col-canon {
+    width: 120px;
 }
 
 .tabla .sin-cortar {
@@ -153,14 +160,66 @@
     font-weight: 600;
     line-height: 1.5;
 }
+/*Botón "+N más" / "Ver menos" de la venta autorizada: blanco con borde verde (se distingue de las
+  etiquetas verde claro) y al pasar el mouse se rellena de verde para que se note que se puede presionar*/
+.chip-mas {
+    border: 1px solid var(--verde);
+    background: #FFFFFF;
+    color: var(--verde);
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.chip-mas:hover,
+.chip-mas:focus-visible {
+    background: var(--verde);
+    color: #FFFFFF;
+}
+/*Etiqueta que coincide con lo que se escribió en el buscador (la marca js/tabla.js)*/
+.chip-coincide {
+    background: #FFE58A;
+    color: #5C4400;
+    box-shadow: 0 0 0 1px #E0B800;
+}
+
+/*Título de cada parque (consulta pública con clave de gerencia): lo agrega js/arrendatarios.js*/
+/*Fondo blanco + barra verde a la izquierda (acento): se distingue por la letra, no por un bloque de color.
+  box-shadow inset en vez de border-left: así la barra no corre las columnas de lugar*/
+.tabla tr.fila-grupo td {
+    padding-top: 22px;
+    padding-bottom: 10px;
+    background: #FFFFFF;
+    box-shadow: inset 4px 0 0 var(--verde);
+    border-bottom: 2px solid var(--verde-borde);
+}
+.tabla tr.fila-grupo strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--verde-oscuro);
+}
+/*"3 arrendatarios": pastilla gris chiquita al lado del nombre*/
+.tabla tr.fila-grupo .grupo-total {
+    margin-left: 8px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--gris-claro);
+    color: var(--gris);
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: 2px;
+}
+
 /*Ícono + texto (local comercial). flex-start: si el texto ocupa 2 líneas, el ícono queda junto a la primera*/
+/*Dato secundario (más chico, sin negrita y gris) para que el nombre del arrendatario resalte primero*/
 .con-icono {
     display: inline-flex;
     align-items: flex-start;
     gap: 8px;
-    color: var(--texto-2);
-    font-weight: 600;
-    line-height: 1.4;
+    color: var(--gris);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.45;
 }
 .con-icono svg {
     color: var(--verde);
@@ -324,12 +383,20 @@
         margin-right: 6px;
         flex-shrink: 0;
     }
-    /*--------Mensaje "Sin resultados": ocupa todo el ancho y sin etiqueta----------------*/
-    .tabla td.dataTables_empty {
+    /*--------Mensaje "Sin resultados" y título de parque: ocupan todo el ancho y sin etiqueta----------------*/
+    .tabla td.dataTables_empty,
+    .tabla tr.fila-grupo td {
         display: block;
     }
-    .tabla td.dataTables_empty::before {
+    .tabla td.dataTables_empty::before,
+    .tabla tr.fila-grupo td::before {
         content: none;
+    }
+    .tabla tr.fila-grupo {
+        padding: 0;
+    }
+    .tabla tr.fila-grupo td {
+        padding: 10px 16px;
     }
     .tabla .ref,
     .tabla .estado {

@@ -14,7 +14,7 @@ if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
 //---buscamos todos los arrendatarios en la base de datos, con el nombre de su parque.
 //---LEFT JOIN: si alguno no tiene parque, igual aparece (con "Sin parque").
 $resultado = $conexion->query(
-    "SELECT a.id, a.nombre_arrendatario, p.nombre AS parque, a.local_comercial, a.venta_autorizada
+    "SELECT a.id, a.nombre_arrendatario, p.nombre AS parque, a.local_comercial, a.venta_autorizada, a.canon
      FROM arrendatarios a
      LEFT JOIN parques p ON p.id = a.parque_id
      ORDER BY a.nombre_arrendatario"
@@ -80,6 +80,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //---NORMATIVA_PDF_RUTA está en in
                 <th scope="col">Arrendatario</th>
                 <th scope="col">Parque</th>
                 <th scope="col">Local comercial</th>
+                <th scope="col">Canon</th>
                 <th scope="col">Venta autorizada</th>
                 <th scope="col" class="derecha">Acciones</th>
             </tr>
@@ -87,7 +88,6 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //---NORMATIVA_PDF_RUTA está en in
         <tbody>
             <?php while ($f = $resultado->fetch_assoc()): ?>
                 <?php
-                $productos = lista_desde_comas($f['venta_autorizada']);
                 $nombre = $f['nombre_arrendatario'];   //---se usa en "¿Eliminar a ...?" y en las etiquetas de los botones
                 ?>
                 <tr>
@@ -102,17 +102,10 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //---NORMATIVA_PDF_RUTA está en in
                         <?php endif; ?>
                     </td>
                     <td data-label="Local"><?= texto_o_indefinido($f['local_comercial']) ?></td>
+                    <td data-label="Canon" class="numeros" data-order="<?= $f['canon'] ?? -1 ?>"><?= canon_o_indefinido($f['canon']) ?></td>
                     <td data-label="Venta">
-                        <?php if ($productos): ?>
-                            <!--la venta se parte por las comas y cada producto se muestra como etiqueta-->
-                            <div class="chips">
-                                <?php foreach ($productos as $producto): ?>
-                                    <span class="chip"><?= e($producto) ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <?= texto_o_indefinido(null) ?>
-                        <?php endif; ?>
+                        <!--la venta se parte por las comas: las primeras 6 etiquetas y un botón "+N más"-->
+                        <?= chips_venta($f['venta_autorizada']) ?>
                     </td>
                     <td class="acciones" data-label="Acciones">
                         <a href="form.php?id=<?= $f['id'] ?>" class="btn-icono btn-editar" aria-label="Editar a <?= e($nombre) ?>"><?= icono('editar', 16) ?></a>

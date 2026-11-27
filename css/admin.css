@@ -248,7 +248,8 @@
     font-size: 14px;
     font-weight: 800;
 }
-.normativa-texto span {
+/*">" = solo el texto directo de la caja: así no pinta de gris las etiquetas de adentro (ej. "Sin clave" en rojo)*/
+.normativa-texto > span {
     font-size: 13px;
     color: var(--gris);
 }

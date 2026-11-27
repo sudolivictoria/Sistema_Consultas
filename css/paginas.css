@@ -143,6 +143,23 @@
     color: var(--texto);
     background: #FFFFFF;
 }
+/*Filtro por parque (solo con clave de gerencia): misma altura que el buscador.
+  "select." para ganarle a .entrada (formularios.css se carga después)*/
+select.filtro-parque {
+    flex: 0 1 260px;
+    width: auto;
+    height: 52px;
+    border-radius: 12px;
+}
+/*Títulos de grupo del filtro (Temáticos / Naturales) en verde; los parques, en el color normal*/
+select.filtro-parque optgroup {
+    color: var(--verde);
+    font-weight: 800;
+}
+select.filtro-parque option {
+    color: var(--texto);
+    font-weight: 500;
+}
 .nota-verde {
     font-size: 13px;
     color: var(--verde-oscuro);

@@ -31,5 +31,62 @@ function crearTabla(selector, opciones) {
     },
   };
 
-  return $(selector).DataTable($.extend(true, base, opciones));
+  const tabla = $(selector).DataTable($.extend(true, base, opciones));
+  //---cada vez que la tabla se dibuja (al buscar, ordenar o cambiar de página) se revisan las etiquetas
+  tabla.on("draw", function () {
+    resaltarChips(tabla);
+  });
+  return tabla;
+}
+
+/*
+ * ----------------------------------------------------------------------------
+ * BOTÓN "+N más" DE LA VENTA AUTORIZADA (lo arma chips_venta() en inc/funciones.php)
+ * ----------------------------------------------------------------------------
+ */
+
+//----abre (true) o cierra (false) las etiquetas ocultas de una celda
+function mostrarExtras(boton, abrir) {
+  $(boton).siblings(".chip-extra").prop("hidden", !abrir);
+  boton.setAttribute("aria-expanded", abrir);
+  boton.textContent = abrir ? "Ver menos" : boton.dataset.texto;
+}
+
+//----clic en "+N más" / "Ver menos". $(document).on(...)
+$(document).on("click", ".chip-mas", function () {
+  delete this.dataset.auto;   //---lo abrió/cerró la persona: la búsqueda ya no lo cierra sola
+  mostrarExtras(this, this.getAttribute("aria-expanded") !== "true");
+});
+
+//----quita tildes y pasa a minúsculas, para comparar la búsqueda con cada etiqueta sin importar mayúsculas
+function sinTildes(texto) {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/* resaltarChips(): al buscar, marca las etiquetas que coinciden */
+function resaltarChips(tabla) {
+  //---palabras de 2 letras o más (igual que DataTables, que busca palabra por palabra)
+  const palabras = sinTildes(tabla.search()).split(/\s+/).filter((p) => p.length >= 2);
+
+  $(tabla.rows({ page: "current" }).nodes()).find(".chips").each(function () {
+    let ocultaCoincide = false;
+
+    $(this).children(".chip").not(".chip-mas").each(function () {
+      const texto = sinTildes(this.textContent);
+      //---every = la etiqueta tiene que tener TODAS las palabras buscadas
+      const coincide = palabras.length > 0 && palabras.every((p) => texto.includes(p));
+      this.classList.toggle("chip-coincide", coincide);
+      if (coincide && this.classList.contains("chip-extra")) ocultaCoincide = true;
+    });
+
+    const boton = $(this).children(".chip-mas")[0];
+    if (!boton) return;
+    if (ocultaCoincide) {
+      boton.dataset.auto = "1";
+      mostrarExtras(boton, true);
+    } else if (boton.dataset.auto) {
+      delete boton.dataset.auto;
+      mostrarExtras(boton, false);
+    }
+  });
 }
