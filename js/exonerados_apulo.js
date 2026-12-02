@@ -1,7 +1,9 @@
+/*
+ * CONSULTA PÚBLICA DE EXONERADOS: tabla y buscador.
+ */
 $(function () {
-  //-------tabla de exonerados---
   const tabla = crearTabla("#tablaExonerados", {
-    order: [[1, "asc"]],
+    order: [[1, "asc"]], //----por nombre
     columnDefs: [
       { targets: [0, 2], orderable: false },
       { targets: 1, type: "string" },
@@ -12,7 +14,7 @@ $(function () {
     },
   });
 
-  //---buscador personalizado: filtra mientras se escribe---
+  //----filtra mientras se escribe
   $("#buscadorCustom").on("input", function () {
     tabla.search(this.value).draw();
   });

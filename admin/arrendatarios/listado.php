@@ -1,18 +1,16 @@
 <?php
 /*
- *-------------------------------------------
- * ARRENDATARIOS - LISTADO 
- * Lo usan index.php, form.php y normativa.php.
- * ------------------------------------------
+ * ARRENDATARIOS - LISTADO
+ * Tabla de arrendatarios y bloque de normativa. Lo incluyen index.php, form.php y normativa.php.
  */
 
-//---si alguien abre listado.php directamente (sin pasar por index.php y auth.php), lo mandamos al index
+//----Si alguien abre este archivo directo (sin pasar por auth.php), se le manda al index
 if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     header('Location: index.php');
     exit;
 }
-//---buscamos todos los arrendatarios en la base de datos, con el nombre de su parque.
-//---LEFT JOIN: si alguno no tiene parque, igual aparece (con "Sin parque").
+
+//----LEFT JOIN: un arrendatario sin parque igual aparece (con "Sin parque")
 $resultado = $conexion->query(
     "SELECT a.id, a.nombre_arrendatario, p.nombre AS parque, a.local_comercial, a.venta_autorizada, a.canon
      FROM arrendatarios a
@@ -20,9 +18,8 @@ $resultado = $conexion->query(
      ORDER BY a.nombre_arrendatario"
 );
 
-//----contamos cuántas cláusulas hay en la base de datos y si existe el PDF de normativa interna
 $totalClausulas = $conexion->query("SELECT COUNT(*) FROM clausulas")->fetch_row()[0];
-$hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //---NORMATIVA_PDF_RUTA está en inc/funciones.php. Es la ruta absoluta al PDF de normativa interna.
+$hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //----ruta definida en inc/funciones.php
 ?>
 
 <div class="pagina-cabecera">
@@ -34,7 +31,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //---NORMATIVA_PDF_RUTA está en in
     <a href="form.php" class="btn btn-oscuro"><?= icono('mas', 18, 2.4) ?> Nuevo arrendatario</a>
 </div>
 
-<!--NORMATIVA: lo que se muestra a todos en la consulta pública-->
+<!--NORMATIVA: la misma para todos los parques en la consulta pública-->
 <section class="normativa">
     <div class="normativa-encabezado">
         <h2>Normativa</h2>
@@ -88,23 +85,24 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //---NORMATIVA_PDF_RUTA está en in
         <tbody>
             <?php while ($f = $resultado->fetch_assoc()): ?>
                 <?php
-                $nombre = $f['nombre_arrendatario'];   //---se usa en "¿Eliminar a ...?" y en las etiquetas de los botones
+                $nombre = $f['nombre_arrendatario'];   //----para "¿Eliminar a ...?" y las etiquetas de los botones
                 ?>
                 <tr>
-                    <!--texto_o_indefinido(): si el dato viene vacío o NULL, muestra "Indefinido"-->
                     <td class="fuerte" data-label="Arrendatario"><?= e($f['nombre_arrendatario']) ?></td>
                     <td data-label="Parque">
                         <?php if ($f['parque'] !== null): ?>
                             <span class="pastilla"><?= e($f['parque']) ?></span>
                         <?php else: ?>
-                            <!--sin parque nadie lo ve en la consulta pública: se avisa en rojo-->
+                            <!--Sin parque nadie lo ve en la consulta pública: se avisa en rojo-->
                             <span class="estado estado-vencido">Sin parque</span>
                         <?php endif; ?>
                     </td>
+                    <!--texto_o_indefinido(): vacío o NULL se muestra como "Indefinido"-->
                     <td data-label="Local"><?= texto_o_indefinido($f['local_comercial']) ?></td>
+                    <!--data-order: ordena por el número; sin canon = -1-->
                     <td data-label="Canon" class="numeros" data-order="<?= $f['canon'] ?? -1 ?>"><?= canon_o_indefinido($f['canon']) ?></td>
                     <td data-label="Venta">
-                        <!--la venta se parte por las comas: las primeras 6 etiquetas y un botón "+N más"-->
+                        <!--Primeras 6 etiquetas y un botón "+N más"-->
                         <?= chips_venta($f['venta_autorizada']) ?>
                     </td>
                     <td class="acciones" data-label="Acciones">

@@ -1,11 +1,8 @@
 <?php
 /*
- *----------------------------------------------------------------------------
- *              VENTANA DE CLÁUSULAS CONTRACTUALES (consulta pública)
- * ---------------------------------------------------------------------------
- * La incluye views/arrendatarios.php. Trae sus propias cláusulas de la base.
+ * VENTANA DE CLÁUSULAS CONTRACTUALES (consulta pública de arrendatarios)
+ * La incluye views/arrendatarios.php; la abre el botón #btnClausulas (js/arrendatarios.js).
  * Necesita de la página: $conexion y $hayPdf (si existe el PDF de normativa interna).
- * La abre el botón #btnClausulas (ver js/arrendatarios.js).
  */
 
 /** @var mysqli $conexion */
@@ -13,7 +10,7 @@
 
 $clausulas = $conexion->query("SELECT numero, titulo, texto FROM clausulas ORDER BY numero")->fetch_all(MYSQLI_ASSOC);
 
-//---nombres ordinales para las clausulas
+//----"Cláusula primera", "segunda"... Desde la 11 se muestra el número
 $ordinales = [1 => 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima'];
 ?>
 <dialog id="modalClausulas" class="modal modal-ancho" aria-labelledby="titulo-clausulas">
@@ -36,7 +33,7 @@ $ordinales = [1 => 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta',
 
         <?php foreach ($clausulas as $c): ?>
             <?php $numero = (int) $c['numero']; ?>
-            <!--Todas empiezan cerradas: clic en el título para abrir-->
+            <!--<details>: empieza cerrada; clic en el título para abrir-->
             <details class="acordeon">
                 <summary>
                     <span class="acordeon-numero"><?= $numero ?></span>
@@ -46,13 +43,13 @@ $ordinales = [1 => 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta',
                     </span>
                     <span class="acordeon-flecha"><?= icono('chevron-abajo', 18, 2.2) ?></span>
                 </summary>
-                <!--formatear_incisos() pone cada "a)", "b)"... en su propia línea (ver inc/funciones.php)-->
+                <!--formatear_incisos(): cada "a)", "b)"... en su propia línea (inc/funciones.php)-->
                 <div class="acordeon-texto"><?= formatear_incisos($c['texto']) ?></div>
             </details>
         <?php endforeach; ?>
     </div>
 
-    <!--Pie de la ventana: si hay PDF, se muestra el botón; si no, solo el botón de cerrar-->
+    <!--El botón del PDF solo aparece si ya se subió-->
     <div class="modal-pie">
         <?php if ($hayPdf): ?>
             <a href="../<?= version('uploads/normativa-interna.pdf') ?>" target="_blank" rel="noopener" class="btn btn-contorno">

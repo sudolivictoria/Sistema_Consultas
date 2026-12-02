@@ -1,55 +1,50 @@
 <?php
 /*
- * ============================================================================
- *          ACCESO POR CLAVE (consulta pública de arrendatarios)
- * ============================================================================
- * Hay dos tipos de clave, ambas guardadas como HASH:
- *   - parques.clave   -> ve solo los arrendatarios de ESE parque
- *   - gerencias.clave -> ve varios parques según su alcance:
+ * ACCESO POR CLAVE (consulta pública de arrendatarios)
+ * Dos tipos de clave, ambas guardadas como hash:
+ *   parques.clave   -> ve solo los arrendatarios de ese parque
+ *   gerencias.clave -> ve varios parques según su alcance:
  *       global   = todos los parques
- *       tematico = los parques con tipo 'tematico'
- *       natural  = los parques con tipo 'natural'
- * Una clave no se puede repetir entre parques ni gerencias: así se sabe a qué acceso entra.
+ *       tematico = los parques de tipo 'tematico'
+ *       natural  = los parques de tipo 'natural'
+ * Una clave no puede repetirse entre parques y gerencias: así se sabe a qué acceso pertenece.
  */
 
-//----Para que nadie pruebe claves sin parar: después de INTENTOS_MAXIMOS claves incorrectas
+//----Protección contra adivinar claves: tras INTENTOS_MAXIMOS fallos, esa IP espera MINUTOS_BLOQUEO
 const INTENTOS_MAXIMOS = 10;
 const MINUTOS_BLOQUEO  = 15;
 
-//----Nombres para mostrar del tipo de parque (columna parques.tipo)
+//----Texto para mostrar de cada tipo de parque (columna parques.tipo)
 const TIPOS_PARQUE = ['tematico' => 'Temático', 'natural' => 'Natural'];
 
 /*
- * indice_clave(): la "huella rápida" de una clave, para BUSCAR a quién pertenece.
- * ---------------------------------------------------------------------------
- * password_verify() es lento a propósito (~0.3 s por clave). Antes se probaba la clave
- * contra TODOS los parques y gerencias (21 x 0.3 s = hasta 6 segundos).
- * Ahora cada registro guarda también clave_indice = HMAC-SHA256(clave, CLAVE_SECRETA):
- * se busca directo con WHERE clave_indice = ? y no hace falta password_verify().
- * (La columna clave sigue guardando el hash: con ella se detecta si el admin cambió la clave
- * y se saca de la sesión a quien usaba la anterior.)
+ * Índice de búsqueda de una clave: HMAC-SHA256(clave, CLAVE_SECRETA).
+ * Por qué existe: password_verify() es lento a propósito (~0.3 s). Probar la clave contra
+ * cada parque y gerencia tardaba varios segundos. Con el índice se busca directo con
+ * WHERE clave_indice = ? en ~1 ms.
  * CLAVE_SECRETA está en conexion.php (no en la base): si alguien roba la base,
- * sin esa llave los índices no le sirven para adivinar las claves.
+ * sin esa llave los índices no le sirven para adivinar claves.
  */
 function indice_clave($clave)
 {
-    //----si en el servidor se olvidó agregar la llave a conexion.php, el registro de errores lo dice claro
+    //----Si en el servidor falta la llave en conexion.php, el registro de errores lo dice claro
     if (!defined('CLAVE_SECRETA') || CLAVE_SECRETA === '') {
         throw new RuntimeException('Falta define(\'CLAVE_SECRETA\', ...) en conexion.php (ver conexion.example.php).');
     }
     return hash_hmac('sha256', $clave, CLAVE_SECRETA);
 }
 
-//----acceso_por_clave(): devuelve el acceso cuya clave coincide, o null.
+/*
+ * Busca a qué parque o gerencia pertenece la clave. Devuelve ['tabla', 'id', 'nombre', 'clave'] o null.
+ * $exceptoTabla / $exceptoId: ignora ese registro (al editar, para no chocar consigo mismo).
+ */
 function acceso_por_clave($conexion, $clave, $exceptoTabla = '', $exceptoId = 0)
 {
     if ($clave === '') return null;
     $indice = indice_clave($clave);
 
-    //----1) búsqueda rápida por el índice en las dos tablas (~1 ms).
-    //----Si el índice coincide, la clave es correcta: el HMAC solo se puede calcular con CLAVE_SECRETA.
-    //----No se usa password_verify() aquí (tarda ~0.3 s): esa protección lenta sirve si roban la base,
-    //----pero estas claves solo protegen datos que están en esa misma base, así que no aporta.
+    //----1) Búsqueda rápida por el índice.
+    //----Si el índice coincide, la clave es correcta: solo se puede calcular con CLAVE_SECRETA.
     foreach (['parques', 'gerencias'] as $tabla) {
         $stmt = $conexion->prepare("SELECT id, nombre, clave FROM $tabla WHERE clave_indice = ?");
         $stmt->execute([$indice]);
@@ -59,9 +54,9 @@ function acceso_por_clave($conexion, $clave, $exceptoTabla = '', $exceptoId = 0)
         }
     }
 
-    //----2) claves guardadas antes de existir el índice (clave_indice vacío): se revisan una por una
-    //----como antes. Al encontrarla se le guarda su índice, y la próxima vez ya entra por el paso 1.
-    //----Cuando todas las claves tienen índice, este paso no revisa nada.
+    //----2) Claves guardadas antes de que existiera el índice (clave_indice NULL):
+    //----se revisan una por una con password_verify. Al encontrarla se le guarda su índice,
+    //----y la próxima vez entra por el paso 1. Cuando todas tengan índice, aquí no se revisa nada.
     foreach (['parques', 'gerencias'] as $tabla) {
         $filas = $conexion->query("SELECT id, nombre, clave FROM $tabla WHERE clave IS NOT NULL AND clave_indice IS NULL")->fetch_all(MYSQLI_ASSOC);
         foreach ($filas as $f) {
@@ -75,12 +70,12 @@ function acceso_por_clave($conexion, $clave, $exceptoTabla = '', $exceptoId = 0)
     return null;
 }
 
-//----entrar_parque(): revisa la clave escrita. Devuelve null si entró, o el mensaje de error.
+//----Revisa la clave escrita. Devuelve null si entró, o el mensaje de error.
 function entrar_parque($conexion, $clave)
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 
-    //----los intentos más viejos que MINUTOS_BLOQUEO ya no cuentan: se borran
+    //----Los intentos más viejos que MINUTOS_BLOQUEO ya no cuentan
     $conexion->query("DELETE FROM intentos_parque WHERE fecha < NOW() - INTERVAL " . MINUTOS_BLOQUEO . " MINUTE");
 
     $stmt = $conexion->prepare("SELECT COUNT(*) FROM intentos_parque WHERE ip = ?");
@@ -91,13 +86,13 @@ function entrar_parque($conexion, $clave)
 
     $acceso = acceso_por_clave($conexion, trim($clave));
     if (!$acceso) {
-        //----se anota el intento fallido (la fecha la pone MySQL con NOW(), igual que en el DELETE de arriba)
+        //----Se anota el fallo. La fecha la pone MySQL (NOW()), igual que en el DELETE de arriba.
         $conexion->prepare("INSERT INTO intentos_parque (ip, fecha) VALUES (?, NOW())")->execute([$ip]);
         return 'La clave no es correcta. Revísela e intente de nuevo.';
     }
 
-    //----clave correcta: se borran sus intentos fallidos y se guarda el acceso en la sesión.
-    //----session_regenerate_id(): nuevo id de sesión al "iniciar sesión" (igual que en el login del admin).
+    //----Clave correcta: se borran sus fallos, se da un id de sesión nuevo y se guarda el acceso.
+    //----'huella' = el hash actual: si el admin cambia la clave, el acceso se pierde (ver acceso_actual).
     $conexion->prepare("DELETE FROM intentos_parque WHERE ip = ?")->execute([$ip]);
     session_regenerate_id(true);
     $_SESSION['acceso'] = [
@@ -110,9 +105,9 @@ function entrar_parque($conexion, $clave)
 }
 
 /*
- * acceso_actual(): a qué parques puede ver la persona, o null si no ha entrado.
+ * Qué puede ver la persona, o null si no ha entrado (o su acceso venció).
  * Devuelve:
- *   'nombre'    => nombre del parque o de la gerencia (para mostrar arriba de la tabla)
+ *   'nombre'    => nombre del parque o de la gerencia
  *   'parque_id' => id del parque (solo con clave de parque; null con clave de gerencia)
  *   'alcance'   => null (un parque) | 'global' | 'tematico' | 'natural'
  */
@@ -121,13 +116,13 @@ function acceso_actual($conexion)
     $sesion = $_SESSION['acceso'] ?? null;
     if (!$sesion) return null;
 
-    //----pasaron las 8 horas: hay que volver a escribir la clave
+    //----Pasaron las 8 horas: debe escribir la clave otra vez
     if (time() > ($sesion['hasta'] ?? 0)) {
         salir_parque();
         return null;
     }
 
-    //----la tabla viene de la sesión (la escribió entrar_parque), pero igual se revisa antes de ponerla en el SQL
+    //----La tabla viene de la sesión, pero se compara contra valores fijos antes de usarla en el SQL
     if ($sesion['tabla'] === 'gerencias') {
         $stmt = $conexion->prepare("SELECT id, nombre, clave, alcance FROM gerencias WHERE id = ?");
     } elseif ($sesion['tabla'] === 'parques') {
@@ -139,7 +134,7 @@ function acceso_actual($conexion)
     $stmt->execute([$sesion['id']]);
     $fila = $stmt->get_result()->fetch_assoc();
 
-    //----si el registro ya no existe o su clave cambió, se pierde el acceso
+    //----Si el registro se eliminó o su clave cambió, se pierde el acceso
     if (!$fila || !hash_equals((string) $fila['clave'], $sesion['huella'])) {
         salir_parque();
         return null;
@@ -153,15 +148,16 @@ function acceso_actual($conexion)
     ];
 }
 
+//----Condición WHERE y sus valores según el acceso: [sql, valores]
 function filtro_acceso(array $acceso)
 {
-    if ($acceso['parque_id'] !== null) return ['p.id = ?', [$acceso['parque_id']]];
-    if ($acceso['alcance'] === 'global') return ['1 = 1', []];
-    return ['p.tipo = ?', [$acceso['alcance']]];
+    if ($acceso['parque_id'] !== null) return ['p.id = ?', [$acceso['parque_id']]];   //----un parque
+    if ($acceso['alcance'] === 'global') return ['1 = 1', []];                         //----todos
+    return ['p.tipo = ?', [$acceso['alcance']]];                                       //----por tipo
 }
 
-//----salir_parque(): botón "Salir"
+//----Botón "Salir": olvida el acceso
 function salir_parque()
 {
-    unset($_SESSION['acceso'], $_SESSION['parque']);   //----'parque' = formato anterior de la sesión
+    unset($_SESSION['acceso'], $_SESSION['parque']);   //----'parque' = formato antiguo de la sesión
 }

@@ -1,9 +1,7 @@
 <?php
 /*
- *----------------------------------------------------------------------------
- * PANEL LATERAL (drawer) - parte de abajo: botones Cancelar y Guardar.
- * Si la página define $textoBoton, se usa ese texto en lugar de "Guardar".
- * ----------------------------------------------------------------------------
+ * PANEL LATERAL (drawer) - parte de abajo: botones Cancelar y Guardar, y cierre del formulario.
+ * Si la página define $textoBoton, el botón usa ese texto en vez de "Guardar".
  */
 ?>
             </div>

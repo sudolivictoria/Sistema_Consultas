@@ -1,15 +1,15 @@
 <?php
 /*
------------------------------------------------------
  * CLÁUSULAS CONTRACTUALES - FORMULARIO (crear y editar)
--------------------------------------------------------
+ *   form.php       -> nueva cláusula
+ *   form.php?id=5  -> editar la cláusula 5
  */
 require_once __DIR__ . '/../inc/auth.php';
 
 $id = (int) ($_GET['id'] ?? 0);
 $errores = [];
 
-//-----valores iniciales
+//----Para una cláusula nueva se sugiere el número siguiente al mayor
 $siguiente = $conexion->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM clausulas")->fetch_row()[0];
 $cla = ['numero' => $siguiente, 'titulo' => '', 'texto' => ''];
 
@@ -22,7 +22,6 @@ if ($id) {
     $cla = $fila;
 }
 
-//------procesar el formulario
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verificar();
 
@@ -32,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'texto'  => trim($_POST['texto'] ?? ''),
     ];
 
-    //----ctype_digit: true si el texto son solo dígitos (0-9)
+    //----ctype_digit: solo dígitos (rechaza negativos, decimales y texto)
     if (!ctype_digit($cla['numero']) || $cla['numero'] < 1) $errores[] = 'El número debe ser un entero mayor que 0.';
     if ($cla['titulo'] === '') $errores[] = 'El título es obligatorio.';
     if ($cla['texto'] === '') $errores[] = 'El texto de la cláusula es obligatorio.';
@@ -44,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-//-------listado de fondo mas formulario lateral
+//----Página: listado de fondo + panel lateral con el formulario
 $titulo     = $id ? 'Editar cláusula' : 'Nueva cláusula';
 $seccion    = 'arrendatarios';
 $tituloForm = $titulo;

@@ -1,12 +1,12 @@
 <?php
 /*
- * ============================================================================
- * --------------------------------header--------------------------------------
- * ============================================================================
- * En lugar de copiar el <head> y el menú en cada página
+ * ENCABEZADO DEL PANEL: <head>, menú lateral y apertura del contenido.
+ * Antes de incluirlo, la página define $titulo y $seccion (qué opción del menú se marca).
+ * footer.php cierra lo que se abre aquí.
  */
 $seccion ??= '';
 
+//----Opciones del menú: clave => [texto, ruta, ícono]
 $menu = [
     'arrendatarios' => ['Arrendatarios', 'arrendatarios/index.php', 'tienda'],
     'convenios'     => ['Convenios', 'convenios/index.php', 'documento'],
@@ -14,8 +14,8 @@ $menu = [
     'parques'       => ['Parques', 'parques/index.php', 'parque'],
 ];
 
-//----recuerda la última sección visitada (cookie de 1 año): al volver a entrar a /admin, index.php lleva directo a ella.
-//----Cookie y no $_SESSION porque la sesión se borra al cerrar sesión. Va antes de cualquier HTML: setcookie() envía un encabezado.
+//----Recuerda la última sección visitada (cookie de 1 año) para volver a ella al iniciar sesión.
+//----Es cookie y no sesión porque la sesión se borra al salir. Debe ir antes de cualquier HTML.
 if (isset($menu[$seccion])) {
     setcookie('ultima_seccion', $seccion, ['expires' => time() + 31536000, 'path' => ADMIN_URL, 'httponly' => true, 'samesite' => 'Lax']);
 }
@@ -33,7 +33,7 @@ require __DIR__ . '/../../inc/head.php';
 
     <div class="admin">
 
-        <!--===================== MENÚ LATERAL===================== -->
+        <!--===================== MENÚ LATERAL =====================-->
         <aside class="admin-lateral">
             <div class="admin-marca">
                 <div class="marca-logo">ISTU</div>
@@ -46,12 +46,10 @@ require __DIR__ . '/../../inc/head.php';
             <nav class="admin-nav" aria-label="Administración">
                 <span class="admin-nav-titulo">Registros</span>
                 <?php
-                //----foreach recorre el arreglo $menu. Con [$texto, $ruta, $icono]
-                //----separamos de una vez los 3 valores de cada opción.
                 foreach ($menu as $clave => [$texto, $ruta, $icono]):
                     $activa = $seccion === $clave;
                 ?>
-                    <!--aria-current="page" le dice a los lectores de pantalla cuál es la página actual-->
+                    <!--aria-current="page": indica a los lectores de pantalla la página actual-->
                     <a href="<?= ADMIN_URL . '/' . $ruta ?>" class="nav-item<?= $activa ? ' activo' : '' ?>" <?= $activa ? 'aria-current="page"' : '' ?>>
                         <?= icono($icono) ?><?= $texto ?>
                     </a>
@@ -63,7 +61,6 @@ require __DIR__ . '/../../inc/head.php';
                     <?= icono('portal') ?>Ver portal público
                 </a>
                 <div class="usuario-tarjeta">
-                    <!--Inicial y nombre guardados en la sesión al iniciar sesión-->
                     <div class="usuario-avatar"><?= e(inicial($nombreUsuario)) ?></div>
                     <div class="usuario-datos">
                         <strong><?= e($nombreUsuario) ?></strong>
@@ -76,7 +73,7 @@ require __DIR__ . '/../../inc/head.php';
             </div>
         </aside>
 
-        <!-- =====================CONTENIDO=====================-->
+        <!--===================== CONTENIDO =====================-->
         <div class="admin-cuerpo">
             <div class="barra-acento"></div>
             <main class="admin-main">

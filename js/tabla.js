@@ -1,23 +1,20 @@
 /*
- * ============================================================================
  * CONFIGURACIÓN COMÚN DE LAS TABLAS (DataTables)
- * ============================================================================
- * const tabla = crearTabla("#miTabla", { pageLength: 10 });
- * El segundo parámetro cambia solo lo que esa tabla necesita distinto;
- * $.extend(true, ...) mezcla esas opciones con las de aquí.
+ * Uso: const tabla = crearTabla("#miTabla", { pageLength: 10 });
+ * El segundo parámetro solo trae lo que esa tabla hace distinto; se mezcla con lo de aquí.
  */
 function crearTabla(selector, opciones) {
-  //----icono() arma el SVG con el trazo que se le pase (mismo estilo que los íconos de PHP)
+  //----mismo estilo que los íconos de PHP (inc/iconos.php)
   const icono = (trazo) =>
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + trazo + "</svg>";
   const chevronIzq = icono('<path d="M15 18l-6-6 6-6"></path>');
   const chevronDer = icono('<path d="M9 18l6-6-6-6"></path>');
-  const dobleIzq = icono('<path d="M11 18l-6-6 6-6"></path><path d="M18 18l-6-6 6-6"></path>');   //---« ir al inicio
-  const dobleDer = icono('<path d="M6 18l6-6-6-6"></path><path d="M13 18l6-6-6-6"></path>');    //---» ir al final
+  const dobleIzq = icono('<path d="M11 18l-6-6 6-6"></path><path d="M18 18l-6-6 6-6"></path>');   //----« primera página
+  const dobleDer = icono('<path d="M6 18l6-6-6-6"></path><path d="M13 18l6-6-6-6"></path>');    //----» última página
 
   const base = {
     autoWidth: false,
-    pagingType: "full", //---"full" = botones « primera, ‹ anterior, › siguiente, » última (sin números)
+    pagingType: "full", //----botones « ‹ › » sin números de página
     pageLength: 5,
     dom: 'r<"tabla-scroll"t><"tabla-pie"ip>',
     language: {
@@ -31,8 +28,9 @@ function crearTabla(selector, opciones) {
     },
   };
 
+  //----$.extend(true, ...): mezcla las opciones de la página encima de las de aquí
   const tabla = $(selector).DataTable($.extend(true, base, opciones));
-  //---cada vez que la tabla se dibuja (al buscar, ordenar o cambiar de página) se revisan las etiquetas
+  //----cada vez que la tabla se redibuja (buscar, ordenar, cambiar de página) se revisan las etiquetas
   tabla.on("draw", function () {
     resaltarChips(tabla);
   });
@@ -52,20 +50,23 @@ function mostrarExtras(boton, abrir) {
   boton.textContent = abrir ? "Ver menos" : boton.dataset.texto;
 }
 
-//----clic en "+N más" / "Ver menos". $(document).on(...)
+//----clic en "+N más" / "Ver menos". Con $(document).on funciona también en filas que aparecen al cambiar de página.
 $(document).on("click", ".chip-mas", function () {
-  delete this.dataset.auto;   //---lo abrió/cerró la persona: la búsqueda ya no lo cierra sola
+  delete this.dataset.auto;   //----lo abrió/cerró la persona: la búsqueda ya no lo cierra sola
   mostrarExtras(this, this.getAttribute("aria-expanded") !== "true");
 });
 
-//----quita tildes y pasa a minúsculas, para comparar la búsqueda con cada etiqueta sin importar mayúsculas
+//----minúsculas y sin tildes, para comparar sin importar cómo se escribió
 function sinTildes(texto) {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-/* resaltarChips(): al buscar, marca las etiquetas que coinciden */
+/*
+ * resaltarChips(): al buscar, marca las etiquetas que coinciden.
+ * Si una oculta coincide, abre el "+N más" solo; al dejar de coincidir lo vuelve a cerrar.
+ */
 function resaltarChips(tabla) {
-  //---palabras de 2 letras o más (igual que DataTables, que busca palabra por palabra)
+  //----palabras de 2 letras o más (DataTables también busca palabra por palabra)
   const palabras = sinTildes(tabla.search()).split(/\s+/).filter((p) => p.length >= 2);
 
   $(tabla.rows({ page: "current" }).nodes()).find(".chips").each(function () {
@@ -73,7 +74,7 @@ function resaltarChips(tabla) {
 
     $(this).children(".chip").not(".chip-mas").each(function () {
       const texto = sinTildes(this.textContent);
-      //---every = la etiqueta tiene que tener TODAS las palabras buscadas
+      //----la etiqueta debe contener TODAS las palabras buscadas
       const coincide = palabras.length > 0 && palabras.every((p) => texto.includes(p));
       this.classList.toggle("chip-coincide", coincide);
       if (coincide && this.classList.contains("chip-extra")) ocultaCoincide = true;
@@ -81,6 +82,7 @@ function resaltarChips(tabla) {
 
     const boton = $(this).children(".chip-mas")[0];
     if (!boton) return;
+    //----data-auto = lo abrió la búsqueda (no la persona), así se sabe que se puede cerrar solo
     if (ocultaCoincide) {
       boton.dataset.auto = "1";
       mostrarExtras(boton, true);

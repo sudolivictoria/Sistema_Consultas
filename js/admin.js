@@ -1,32 +1,34 @@
 /*
- * ------------PANEL ADMINISTRATIVO----------------
+ * PANEL ADMINISTRATIVO: tablas, ventana de eliminar, avisos, panel lateral,
+ * etiquetas de venta, select con buscador y subida del PDF.
  */
 $(function () {
   // ---------------------------------------------------------------------------
-  // ---------------------------ADMIN TABLE-------------------------------------
+  // -----------------------------TABLAS DEL PANEL------------------------------
   // ---------------------------------------------------------------------------
   $(".tabla-admin").each(function () {
     const tabla = crearTabla(this, {
       order: [],
-      pageLength: 5, 
-      columnDefs: [{ orderable: false, targets: -1 }], //----columna acciones
+      pageLength: 5,
+      columnDefs: [{ orderable: false, targets: -1 }], //----la última columna (Acciones) no se ordena
       language: { info: "Página <strong>_PAGE_</strong> de _PAGES_" },
     });
 
-    //------------buscador
+    //----buscador de arriba de la tabla
     $("#buscarTabla").on("input", function () {
       tabla.search(this.value).draw();
     });
   });
 
   // ---------------------------------------------------------------------------
-  // --------------------------VENTANA PARA ELIMINAR UN REGISTRO----------------
+  // --------------------------VENTANA PARA ELIMINAR----------------------------
   // ---------------------------------------------------------------------------
   const dialogo = document.getElementById("dialogoEliminar");
   let formularioPendiente = null;
 
+  //----al presionar eliminar: no se envía todavía, primero se pide confirmar
   $(document).on("submit", ".form-eliminar", function (e) {
-    e.preventDefault(); //------no envía el formulario todavía, espera a que se confirme
+    e.preventDefault();
     formularioPendiente = this;
     $("#tituloEliminar").text($(this).data("titulo") || "¿Eliminar este registro?");
     $("#nombreEliminar").text($(this).data("nombre"));
@@ -34,7 +36,7 @@ $(function () {
   });
 
   $("#confirmarEliminar").on("click", function () {
-    //---------.submit() nativo envía el formulario SIN volver a disparar el evento de arriba
+    //----.submit() nativo envía el formulario SIN volver a pasar por el evento de arriba
     formularioPendiente.submit();
   });
 
@@ -43,8 +45,9 @@ $(function () {
   });
 
   // ---------------------------------------------------------------------------
-  // -------------------NOTIFICACION TOAST-------------------------------------
+  // ---------------------------AVISO (toast)-----------------------------------
   // ---------------------------------------------------------------------------
+  //----se oculta solo después de 3.5 segundos, o con la X
   const toast = $("#toast");
   if (toast.length) {
     const ocultar = function () {
@@ -55,11 +58,12 @@ $(function () {
   }
 
   // ---------------------------------------------------------------------------
-  // -----------------------CERRAR EL PANEL (drawer)----------------------------
+  // ------------------CERRAR EL PANEL LATERAL CON ESCAPE-----------------------
   // ---------------------------------------------------------------------------
   const cerrarDrawer = document.getElementById("cerrarDrawer");
   if (cerrarDrawer) {
     $(document).on("keydown", function (e) {
+      //----si la ventana de eliminar está abierta, Escape cierra solo esa
       if (e.key === "Escape" && !dialogo.open) {
         window.location = cerrarDrawer.href;
       }
@@ -67,12 +71,11 @@ $(function () {
   }
 
   // ---------------------------------------------------------------------------
-  // --------------------los cuadros de texto se ajustan a su contenido---------
+  // ---------------CUADROS DE TEXTO QUE CRECEN CON EL CONTENIDO----------------
   // ---------------------------------------------------------------------------
-  //-------Se ajusta la altura al contenido (scrollHeight) al abrir y cada vez que se escribe.
   function ajustarAltura(textarea) {
-    textarea.style.height = "auto"; 
-    textarea.style.height = textarea.scrollHeight + 2 + "px"; 
+    textarea.style.height = "auto";
+    textarea.style.height = textarea.scrollHeight + 2 + "px";
   }
   $("textarea.entrada")
     .each(function () {
@@ -83,39 +86,40 @@ $(function () {
     });
 
   // ---------------------------------------------------------------------------
-  // ------vencimiento indefinido si el campo es disabled (checkbox)------------
+  // -------------CASILLA "VENCIMIENTO INDEFINIDO" (convenios)------------------
   // ---------------------------------------------------------------------------
+  //----marcada: desactiva y vacía la fecha. trigger("change") lo aplica también al abrir.
   $("#indefinido")
     .on("change", function () {
       $("#vencimiento").prop("disabled", this.checked);
       if (this.checked) $("#vencimiento").val("");
     })
-    .trigger("change"); 
+    .trigger("change");
 
   // ---------------------------------------------------------------------------
-  // --------------------------ETIQUETAS (tags)---------------------------------
+  // ----------------ETIQUETAS DE VENTA AUTORIZADA (arrendatarios)--------------
   // ---------------------------------------------------------------------------
-  //----se ve como etiquetas, pero lo que se envía es un <input type="hidden"> con el texto separado por comas
+  //----se ven como etiquetas, pero lo que se envía es un input hidden con el texto separado por comas
   $(".etiquetas").each(function () {
     const caja = $(this);
     const oculto = $("#" + caja.data("campo")); //----el input hidden
     const entrada = caja.find("input"); //----donde se escribe
 
-    //----sincroniza el input hidden con las etiquetas visibles
+    //----copia las etiquetas visibles al input hidden
     function sincronizar() {
       const lista = caja
         .find(".etiqueta-item")
         .map(function () {
-          //----attr() y no data(): data() convierte "true", "null" o "1e3" en otros tipos; attr() siempre da el texto tal cual
+          //----attr() y no data(): data() convierte "true", "null" o "1e3" en otros tipos
           return $(this).attr("data-valor");
         })
         .get();
       oculto.val(lista.join(", "));
     }
 
-    //----- agrega una etiqueta visible y sincroniza el input hidden
+    //----agrega una etiqueta (sin comas: la coma es el separador)
     function agregar(texto) {
-      texto = texto.replace(/,/g, " ").trim(); //----quita comas y espacios al principio y al final
+      texto = texto.replace(/,/g, " ").trim();
       if (!texto) return;
       const boton = $('<button type="button" class="etiqueta-quitar">')
         .attr("aria-label", "Quitar " + texto)
@@ -124,10 +128,10 @@ $(function () {
       sincronizar();
     }
 
-    //----------Enter o coma = agregar
+    //----Enter o coma = agregar. Borrar con el campo vacío = quitar la última.
     entrada.on("keydown", function (e) {
       if (e.key === "Enter" || e.key === ",") {
-        e.preventDefault(); 
+        e.preventDefault();
         agregar(this.value);
         this.value = "";
       } else if (e.key === "Backspace" && this.value === "") {
@@ -136,11 +140,12 @@ $(function () {
       }
     });
 
-    //----------clic en la X de una etiqueta = quitar
+    //----clic en la X de una etiqueta = quitarla
     caja.on("click", ".etiqueta-quitar", function () {
       $(this).parent().remove();
       sincronizar();
     });
+    //----al guardar: lo que quedó escrito sin presionar Enter también se agrega
     caja.closest("form").on("submit", function () {
       agregar(entrada.val());
       entrada.val("");
@@ -148,10 +153,10 @@ $(function () {
   });
 
   // ---------------------------------------------------------------------------
-  // -----------------SELECT CON BUSCADOR (ej. el parque del arrendatario)------
+  // --------------SELECT CON BUSCADOR (parque del arrendatario)----------------
   // ---------------------------------------------------------------------------
-  //----Al <select data-buscador> se le pone encima un campo de texto: al escribir se filtran las opciones.
-  //----El <select> queda oculto pero sigue en el formulario: es lo que se envía a PHP.
+  //----al <select data-buscador> se le pone encima un campo de texto que filtra las opciones.
+  //----El <select> queda oculto pero sigue en el formulario: es lo que se envía.
   //----normalizar(): minúsculas y sin tildes, así "agua fria" encuentra "Agua Fría"
   const normalizar = (texto) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -163,22 +168,22 @@ $(function () {
       .attr({ "aria-controls": idLista, placeholder: select.find('option[value=""]').text() });
     const lista = $('<ul class="combo-lista" role="listbox" hidden>').attr("id", idLista);
 
-    //----una <li> por cada opción del select (menos la vacía "Seleccione…")
+    //----una <li> por cada opción (menos la vacía "Seleccione…")
     select.find("option").each(function () {
       if (this.value === "") return;
       $('<li role="option">').text(this.text).attr("data-valor", this.value).appendTo(lista);
     });
     const vacio = $('<li class="combo-vacio">Sin resultados</li>').appendTo(lista);
 
-    //----el <label for="parque_id"> ahora apunta al campo de texto
+    //----el <label> ahora apunta al campo de texto
     entrada.attr("id", select.attr("id") + "_buscar");
     $('label[for="' + select.attr("id") + '"]').attr("for", entrada.attr("id"));
 
-    //----sin "required" en el select oculto: el navegador no puede mostrar su aviso. PHP valida igual.
+    //----se quita "required" del select oculto: el navegador no podría mostrar su aviso. PHP valida igual.
     select.prop("required", false).addClass("combo-oculto").after(caja);
     caja.append(entrada, lista);
 
-    //----texto de la opción elegida en el select ("" si no hay)
+    //----texto de la opción elegida ("" si no hay)
     const textoElegido = () => (select.val() ? select.find("option:selected").text() : "");
     entrada.val(textoElegido());
 
@@ -218,7 +223,7 @@ $(function () {
 
     lista.children('[data-valor="' + select.val() + '"]').attr("aria-selected", "true");
 
-    //----al entrar al campo: se muestra la lista completa y se selecciona el texto (para escribir encima)
+    //----al entrar al campo: lista completa y texto seleccionado (para escribir encima)
     entrada.on("focus click", function () {
       filtrar("");
       abrir();
@@ -235,10 +240,10 @@ $(function () {
         mover(e.key === "ArrowDown" ? 1 : -1);
       } else if (e.key === "Enter" && !lista.prop("hidden")) {
         e.preventDefault(); //----Enter elige la opción, no envía el formulario
-        //----la marcada con las flechas, o la primera visible si solo se escribió
+        //----la marcada con las flechas, o la primera visible
         let li = lista.children(".activa:visible").first();
         if (!li.length) li = lista.children("[data-valor]:visible").first();
-        if (li.length) elegir(li); //----si no hay ninguna ("Sin resultados"), no hace nada
+        if (li.length) elegir(li);
       } else if (e.key === "Escape" && !lista.prop("hidden")) {
         e.stopPropagation(); //----Escape cierra la lista, no el panel lateral
         entrada.val(textoElegido());
@@ -252,7 +257,7 @@ $(function () {
       elegir($(this));
     });
 
-    //----al salir del campo: si lo escrito no es una opción, vuelve a la que estaba elegida
+    //----al salir del campo: si lo escrito no es una opción, vuelve a la elegida
     entrada.on("blur", function () {
       entrada.val(textoElegido());
       cerrar();
@@ -260,23 +265,23 @@ $(function () {
   });
 
   // ---------------------------------------------------------------------------
-  // --------------------------SUBIR ARCHIVO PDF---------------------------------
+  // --------------------------SUBIR ARCHIVO PDF--------------------------------
   // ---------------------------------------------------------------------------
-  //----El <input type="file"> está oculto; el recuadro que se ve es su <label>.
+  //----el <input type="file"> está oculto; el recuadro que se ve es su <label>
   const inputArchivo = document.getElementById("pdf");
   if (inputArchivo) {
     const recuadro = $(".selector-archivo");
 
-    //------se muestra el nombre del archivo
+    //----muestra el nombre del archivo elegido
     $(inputArchivo).on("change", function () {
       const archivo = this.files[0];
       $("#nombreArchivo").text(archivo ? archivo.name : "Seleccione un archivo PDF");
     });
 
-    //------se puede arrastrar el archivo al recuadro
+    //----arrastrar y soltar el archivo en el recuadro
     recuadro
       .on("dragover", function (e) {
-        e.preventDefault(); 
+        e.preventDefault();
         recuadro.addClass("arrastrando");
       })
       .on("dragleave", function () {
@@ -285,7 +290,7 @@ $(function () {
       .on("drop", function (e) {
         e.preventDefault();
         recuadro.removeClass("arrastrando");
-        inputArchivo.files = e.originalEvent.dataTransfer.files; //-----pone el archivo arrastrado en el input
+        inputArchivo.files = e.originalEvent.dataTransfer.files; //----pone el archivo soltado en el input
         $(inputArchivo).trigger("change");
       });
   }

@@ -1,17 +1,16 @@
 <?php
 /*
- * ============================================================================
- *        PARTE DE ARRIBA DE LAS CONSULTAS PÚBLICAS (views/*.php)
- * ============================================================================
+ * PARTE DE ARRIBA DE LAS CONSULTAS PÚBLICAS (views/*.php)
  * Conecta a la base, carga las funciones y dibuja el encabezado.
+ * publico_fin.php cierra lo que se abre aquí.
  */
-require_once __DIR__ . '/../conexion.php';   
-require_once __DIR__ . '/funciones.php';      
-require_once __DIR__ . '/iconos.php';         
+require_once __DIR__ . '/../conexion.php';
+require_once __DIR__ . '/funciones.php';
+require_once __DIR__ . '/iconos.php';
 
 $titulo = ($titulo ?? 'Consultas') . ' - ISTU';
 $raiz   = '../';
-//----$hojasExtra: estilos que solo necesita esa página (ej. arrendatarios agrega 'formularios' para el campo de la clave)
+//----$hojasExtra: estilos que solo necesita esa página (ej. arrendatarios agrega 'formularios')
 $hojas  = array_merge(['base', 'paginas', 'tablas', 'modales', 'preloader'], $hojasExtra ?? []);
 require __DIR__ . '/head.php';
 ?>

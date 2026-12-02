@@ -1,15 +1,13 @@
 <?php
 /*
- * ============================================================================
- * <HEAD> COMÚN de todas las páginas (inicio, consultas, login y panel)
- * ============================================================================
- *   Antes de incluirlo, cada página define:
- *   $titulo -> texto de la pestaña del navegador
- *   $raiz   -> cómo llegar a la raíz del sitio desde esa página ('', '../' o SITE_URL . '/')
- *   $hojas  -> archivos de css/ que necesita, sin la extensión .css
+ * <HEAD> COMÚN de todas las páginas (inicio, consultas, login y panel).
+ * Antes de incluirlo, la página define:
+ *   $titulo -> texto de la pestaña
+ *   $raiz   -> ruta a la raíz del sitio desde esa página ('', '../' o SITE_URL . '/')
+ *   $hojas  -> hojas de css/ que necesita, sin .css
  */
 
-//----@var le dice al editor (VS Code) que estas variables vienen de la página que incluye
+//----Indica al editor (VS Code) de qué tipo son estas variables
 /** @var string $titulo */
 /** @var string $raiz */
 /** @var string[] $hojas */

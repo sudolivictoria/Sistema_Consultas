@@ -1,8 +1,8 @@
 <?php
 /*
-   -------------------------------------------
  * EXONERADOS - FORMULARIO (crear y editar)
- * ---------------------------------------------
+ *   form.php       -> nuevo registro
+ *   form.php?id=5  -> editar el registro 5
  */
 require_once __DIR__ . '/../inc/auth.php';
 
@@ -11,7 +11,6 @@ $errores = [];
 $exo = ['dui' => '', 'nombre' => '', 'comunidad' => ''];
 
 if ($id) {
-    //----solo las 3 columnas que necesitamos
     $fila = buscar_registro($conexion, 'exonerados_apulo', 'dui, nombre, comunidad', $id);
     if (!$fila) {
         flash('El registro no existe.', 'error');
@@ -20,7 +19,6 @@ if ($id) {
     $exo = $fila;
 }
 
-//-----procesar el formulario si se envió
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verificar();
 
@@ -30,16 +28,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'comunidad' => vacio_a_null($_POST['comunidad'] ?? ''),
     ];
 
-    //----el nombre es obligatorio; el DUI y la comunidad pueden quedar vacíos ("Indefinido")
+    //----Solo el nombre es obligatorio; DUI y comunidad vacíos se muestran como "Indefinido"
     if ($exo['nombre'] === '') $errores[] = 'El nombre es obligatorio.';
 
 
-    //---------valida el dui
+    //----DUI: 9 dígitos, con o sin guion antes del último
     if ($exo['dui'] !== null && !preg_match('/^\d{8}-?\d$/', $exo['dui'])) {
         $errores[] = 'El DUI debe tener el formato 00000000-0.';
     } elseif ($exo['dui'] !== null) {
-        //----siempre se guarda CON guion (123456789 -> 12345678-9). Si no, "12345678-9" y "123456789"
-        //----serían textos distintos y la base aceptaría el mismo DUI dos veces.
+        //----Siempre se guarda con guion (123456789 -> 12345678-9).
+        //----Si no, la base aceptaría el mismo DUI dos veces escrito de forma distinta.
         $digitos    = str_replace('-', '', $exo['dui']);
         $exo['dui'] = substr($digitos, 0, 8) . '-' . substr($digitos, 8);
     }
@@ -50,17 +48,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($id ? 'El registro se actualizó correctamente.' : 'El registro se creó correctamente.');
             redirigir('exonerados/index.php');
         } catch (mysqli_sql_exception $ex) {
-            //----1062 = "valor duplicado" en una columna UNIQUE (el DUI). Cualquier otro error se deja pasar.
+            //----1062 = valor repetido en una columna UNIQUE (el DUI). Otros errores siguen su curso.
             if ($ex->getCode() !== 1062) throw $ex;
             $errores[] = 'Ya existe un registro con ese DUI.';
         }
     }
 }
 
-//----listado de comunidades existentes, para sugerirlas en el formulario
+//----Comunidades ya registradas, para sugerirlas al escribir
 $comunidades = $conexion->query("SELECT DISTINCT comunidad FROM exonerados_apulo WHERE comunidad <> '' ORDER BY comunidad")->fetch_all();
 
-//----listado de fondo mas PANEL DEL FORMULARIO
+//----Página: listado de fondo + panel lateral con el formulario
 $titulo     = $id ? 'Editar exonerado' : 'Nuevo exonerado';
 $seccion    = 'exonerados';
 $tituloForm = $titulo;
@@ -83,6 +81,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
 
 <div class="grupo">
     <label for="comunidad">Comunidad <span class="opcional">(opcional)</span></label>
+    <!--list + datalist: sugiere las comunidades existentes, pero se puede escribir una nueva-->
     <input id="comunidad" name="comunidad" type="text" maxlength="255" list="lista-comunidades" placeholder="Seleccione o escriba una comunidad" class="entrada" value="<?= e($exo['comunidad']) ?>">
     <datalist id="lista-comunidades">
         <?php foreach ($comunidades as [$comunidad]): ?>

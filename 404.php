@@ -1,14 +1,12 @@
 <?php
 /*
- * ============================================================================
- *                      PÁGINA 404 - NO ENCONTRADA
- * ============================================================================
+ * PÁGINA 404 - NO ENCONTRADA
+ * La muestra .htaccess cuando piden una dirección que no existe.
  */
 require __DIR__ . '/inc/iconos.php';
 require __DIR__ . '/inc/funciones.php';
 
-//----el código 404 le avisa al navegador y a los buscadores que la página no existe.
-//----Sin esto, el servidor respondería 200 ("todo bien") aunque se muestre un error.
+//----Responde con código 404 (no existe). Sin esto el servidor respondería 200 ("todo bien").
 http_response_code(404);
 
 $titulo = 'Página no encontrada - ISTU';

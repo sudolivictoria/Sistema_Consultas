@@ -1,10 +1,7 @@
 <?php
 /*
- *----------------------------------------------------------------------------
- *                      CONSULTA PÚBLICA DE CONVENIOS
- * ---------------------------------------------------------------------------
- * Tabla con buscador y filtros + ventana de detalle de cada convenio.
- * El buscador, los filtros y la ventana los maneja js/convenios.js.
+ * CONSULTA PÚBLICA DE CONVENIOS
+ * Tabla con buscador, filtros y ventana de detalle de cada convenio (todo en js/convenios.js).
  */
 $titulo = 'Consulta de convenios';
 require __DIR__ . '/../inc/publico_inicio.php';
@@ -13,7 +10,7 @@ $convenios = $conexion->query(
     "SELECT referencia, institucion, vigencia, descripcion, suscripcion, plazo, vencimiento,
             comentario, exoneracion, exoneracion_desc, promocion, promocion_desc
      FROM convenios ORDER BY referencia"
-)->fetch_all(MYSQLI_ASSOC);   //----fetch_all = todas las filas de una vez, en un arreglo
+)->fetch_all(MYSQLI_ASSOC);
 ?>
 
 <div class="pagina-titulos">
@@ -25,13 +22,12 @@ $convenios = $conexion->query(
 <section class="panel">
     <div class="panel-busqueda">
         <label for="buscadorCustom">Buscar convenio</label>
-        <!-----buscador con filtro------->
         <div class="busqueda-fila">
             <div class="campo-busqueda">
                 <?= icono('buscar', 20, 2.2) ?>
                 <input id="buscadorCustom" type="search" placeholder="Nombre de la institución o referencia…" autocomplete="off">
             </div>
-            <!--data-tipo indica qué filtra cada botón (ver js/convenios.js)-->
+            <!--Filtros: data-tipo indica qué filtra cada botón; data-col es la columna oculta (js/convenios.js)-->
             <div class="tabs tabs-alto" role="group" aria-label="Filtrar convenios">
                 <button type="button" class="tab activa" data-tipo="todos" aria-pressed="true">Todos</button>
                 <button type="button" class="tab" data-tipo="vigencia" data-val="SI" aria-pressed="false">Vigentes</button>
@@ -64,8 +60,7 @@ $convenios = $conexion->query(
                 $promocion   = si_no($c['promocion']);
                 $vencimiento = fecha_mostrar($c['vencimiento']);
 
-                //----todos los datos que necesita la ventana de detalle, en un solo paquete.
-                //----json_encode los convierte a texto JSON; jQuery lo lee con .data('convenio').
+                //----Datos de la ventana de detalle. Van como JSON en data-convenio del botón "Ver".
                 //----Exoneración y promoción solo se envían si la columna dice SI.
                 $detalle = [
                     'ref'   => $c['referencia'],
@@ -83,10 +78,9 @@ $convenios = $conexion->query(
                 <tr>
                     <td data-label="Ref."><span class="ref"><?= e($c['referencia']) ?></span></td>
                     <td data-label="Institución" class="fuerte"><?= e($c['institucion']) ?></td>
-                    <!--data-search="SI/NO" es lo que usa el filtro Vigentes / No vigentes-->
+                    <!--data-search="SI/NO": lo usa el filtro Vigentes / No vigentes-->
                     <td data-label="Estado" data-search="<?= $vigencia ?>"><?= badge_vigencia($vigencia) ?></td>
-                    <!--data-order = la fecha real, para que se ordene bien-->
-                    <!--fecha_o_indefinido() / texto_o_indefinido(): si no hay dato, "Indefinido" en gris e itálica-->
+                    <!--data-order: ordena por la fecha real, no por el texto mostrado-->
                     <td data-label="Suscripción" class="numeros" data-order="<?= e($c['suscripcion']) ?>"><?= fecha_o_indefinido($c['suscripcion']) ?></td>
                     <td data-label="Vencimiento" class="numeros" data-order="<?= e($c['vencimiento']) ?>"><?= fecha_o_indefinido($c['vencimiento']) ?></td>
                     <td data-label="Plazo" class="tenue sin-cortar"><?= texto_o_indefinido($c['plazo']) ?></td>
@@ -104,7 +98,7 @@ $convenios = $conexion->query(
     </table>
 </section>
 
-<!------VENTANA DETALLE CONVENIO-------->
+<!--VENTANA DE DETALLE: js/convenios.js la llena con los datos del botón "Ver"-->
 <dialog id="modalDetalle" class="modal" aria-labelledby="m-inst">
     <div class="detalle-cabecera">
         <div class="detalle-fila">
@@ -127,7 +121,7 @@ $convenios = $conexion->query(
         <div class="detalle-dato"><small>Plazo</small><strong id="m-plazo"></strong></div>
     </div>
 
-    <!--------Secciones: se ocultan si vienen vacías. El color de cada círculo lo pone js/convenios.js, alternando azul y verde entre las que se ven----->
+    <!--Secciones: se ocultan si vienen vacías. js/convenios.js alterna el color (azul/verde) de las visibles-->
     <div class="detalle-cuerpo">
         <div id="padre-desc" class="detalle-seccion">
             <span class="detalle-circulo"><?= icono('documento') ?></span>

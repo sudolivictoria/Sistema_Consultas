@@ -1,4 +1,7 @@
 <?php
+/*
+ * PÁGINA DE INICIO: tarjetas de acceso a cada consulta pública.
+ */
 require __DIR__ . '/inc/iconos.php';
 require __DIR__ . '/inc/funciones.php';
 
@@ -11,7 +14,7 @@ require __DIR__ . '/inc/head.php';
 <body class="fondo-cuadricula">
     <?php require __DIR__ . '/inc/preloader.php'; ?>
 
-    <!-------------------ENLACE PANEL DE ADMINISTRACIÓN------------------->
+    <!--Enlace al panel de administración-->
     <a href="admin/" class="enlace-admin"><?= icono('candado', 15) ?> Administración</a>
     <div class="barra-acento-gruesa"></div>
 
@@ -36,7 +39,6 @@ require __DIR__ . '/inc/head.php';
                 <span class="tarjeta-nombre">Convenios</span>
                 <span class="tarjeta-desc">Convenios institucionales con su vigencia, plazo y beneficios.</span>
                 <span class="tarjeta-cta">Consultar <?= icono('flecha-der', 16, 2.2) ?></span>
-                <!--icon name, size, width-->
             </a>
 
             <a href="views/arrendatarios.php" class="tarjeta-inicio">

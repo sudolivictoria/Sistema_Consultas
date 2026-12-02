@@ -1,15 +1,12 @@
 <?php
 /*
- *----------------------------------------------------------------------------
- * FOOTER: cierra lo que abrió header.php y agrega 
- * La notificación (toast) con el mensaje flash, si hay uno
- * La ventana "¿Eliminar este registro?" (la abre js/admin.js)
- * ----------------------------------------------------------------------------
+ * PIE DEL PANEL: cierra lo que abrió header.php y agrega:
+ *   - el aviso (toast) con el mensaje flash, si hay uno
+ *   - la ventana "¿Eliminar este registro?" (la controla js/admin.js)
+ *   - los scripts
  */
 
-//--------------------------NOTIFICACIONES--------------------------------------
-
-//-------------Título de la notificación según el tipo de mensaje flash-------------
+//----Título del aviso según el tipo de mensaje flash
 $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado', 'error' => 'Atención'];
 ?>
             </main>
@@ -17,7 +14,7 @@ $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado
     </div>
 
     <?php if ($f = flash()): ?>
-        <!--role="status": los lectores de pantalla leen el mensaje cuando aparece---->
+        <!--role="status": los lectores de pantalla leen el mensaje al aparecer-->
         <div id="toast" class="toast toast-<?= e($f[1]) ?>" role="status" aria-live="polite">
             <span class="toast-icono"><?= icono($f[1] === 'ok' ? 'check' : ($f[1] === 'error' ? 'alerta' : 'eliminar'), 18, 2.6) ?></span>
             <div class="toast-texto">
@@ -28,7 +25,7 @@ $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado
         </div>
     <?php endif; ?>
 
-    <!-----confirmación de eliminar: una sola para todo el admin, admin.js le pone el texto--->
+    <!--Confirmación de eliminar: una sola para todo el panel; admin.js le pone el texto-->
     <dialog id="dialogoEliminar" class="dialogo-confirmar" aria-labelledby="tituloEliminar">
         <div class="confirmar-icono"><?= icono('eliminar', 22) ?></div>
         <div>
@@ -41,7 +38,7 @@ $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado
         </div>
     </dialog>
 
-    <!--jQuery, DataTables, configuración común de tablas y el JS del admin-->
+    <!--jQuery, DataTables, configuración común de tablas y el JS del panel-->
     <?= scripts_tablas(SITE_URL . '/', 'admin.js') ?>
 </body>
 

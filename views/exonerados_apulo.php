@@ -1,14 +1,12 @@
 <?php
 /*
- *----------------------------------------------------------------------------
- *                      CONSULTA PÚBLICA DE EXONERADOS (Apulo)
- * ---------------------------------------------------------------------------
+ * CONSULTA PÚBLICA DE EXONERADOS (Apulo)
  * Tabla con buscador por nombre o DUI. El buscador lo maneja js/exonerados_apulo.js.
  */
 $titulo = 'Consulta de exonerados';
 require __DIR__ . '/../inc/publico_inicio.php';
 
-//----obtener todos los exonerados de la base de datos
+//----COLLATE unicode_ci: orden alfabético que respeta tildes y la ñ
 $exonerados = $conexion->query(
     "SELECT dui, nombre, comunidad FROM exonerados_apulo ORDER BY nombre COLLATE utf8mb4_unicode_ci"
 )->fetch_all(MYSQLI_ASSOC);
@@ -35,7 +33,6 @@ $exonerados = $conexion->query(
         <span class="nota-verde">El DUI puede escribirse con o sin guion.</span>
     </div>
 
-    <!--------------------------------TABLE---------------------------------->
     <table id="tablaExonerados" class="tabla">
         <thead>
             <tr>
@@ -45,11 +42,9 @@ $exonerados = $conexion->query(
             </tr>
         </thead>
         <tbody>
-            <!--exonerados es un arreglo-->
             <?php foreach ($exonerados as $x): ?>
                 <tr>
-                    <!--DATASEARCH el dui se encuentra con o sin guion-->
-                    <!--texto_o_indefinido(): si el dato viene vacío o NULL, muestra "Indefinido"-->
+                    <!--data-search: el DUI se encuentra escrito con guion o sin guion-->
                     <td data-label="DUI" class="mono" data-search="<?= e($x['dui'] . ' ' . str_replace('-', '', $x['dui'] ?? '')) ?>"><?= texto_o_indefinido($x['dui']) ?></td>
                     <td data-label="Nombre" class="fuerte"><?= e($x['nombre']) ?></td>
                     <td data-label="Comunidad">

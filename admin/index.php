@@ -1,53 +1,47 @@
 <?php
 /*
- * ============================================================================
- * *********************************LOGIN**************************************
- * ============================================================================
- * - GET  (se abre la URL) -> solo muestra el formulario
- * - POST (se envía el formulario) -> revisa usuario y contraseña
- * Ojo: aquí se usa bootstrap.php y NO auth.php
+ * LOGIN DEL PANEL
+ *   GET  -> muestra el formulario
+ *   POST -> revisa usuario y contraseña
+ * Usa bootstrap.php y NO auth.php (aquí todavía no hay sesión iniciada).
  */
 require_once __DIR__ . '/inc/bootstrap.php';
 
-//----a dónde ir después del login: la última sección visitada (cookie que guarda header.php) o convenios.
-//----in_array: solo se aceptan secciones conocidas; nunca se usa directo lo que trae la cookie.
+//----Después del login se va a la última sección visitada (cookie que guarda header.php) o a convenios.
+//----in_array: solo se aceptan secciones conocidas, nunca lo que traiga la cookie tal cual.
 $ultima  = $_COOKIE['ultima_seccion'] ?? '';
 $destino = in_array($ultima, ['arrendatarios', 'parques', 'convenios', 'exonerados'], true) ? $ultima : 'convenios';
 
+//----Si ya inició sesión, no tiene sentido mostrar el login
 if (!empty($_SESSION['usuario_id'])) {
     redirigir("$destino/index.php");
 }
 $error   = '';
 $usuario = '';
 
-//---------$_SERVER['REQUEST_METHOD'] dice si la página se pidió con GET o POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verificar();
 
-    //-------$_POST tiene lo que se escribió en el formulario (por el atributo name="")
     $usuario = trim($_POST['usuario'] ?? '');
     $clave   = $_POST['clave'] ?? '';
 
-    /*
-     * CONSULTA PREPARADA (muy importante)
-     * Nunca se mete lo que escribió el usuario directo en el SQL 
-     */
+    //----Consulta preparada: lo que escribió la persona nunca va pegado dentro del SQL
     $stmt = $conexion->prepare("SELECT id, nombre, password FROM usuarios WHERE usuario = ?");
     $stmt->bind_param('s', $usuario);
     $stmt->execute();
-    $fila = $stmt->get_result()->fetch_assoc();  
+    $fila = $stmt->get_result()->fetch_assoc();
 
-    /*
-     * password_verify compara la clave escrita con el HASH guardado.
-     */
+    //----password_verify compara la contraseña escrita con el hash guardado
     if ($fila && password_verify($clave, $fila['password'])) {
+        //----Nuevo id de sesión al entrar (evita que alguien reutilice uno anterior)
         session_regenerate_id(true);
 
-        //----Desde aquí, auth.php sabe que esta persona inició sesión
+        //----Desde aquí, auth.php reconoce que la persona inició sesión
         $_SESSION['usuario_id']     = $fila['id'];
         $_SESSION['usuario_nombre'] = $fila['nombre'];
         redirigir("$destino/index.php");
     }
+    //----Mismo mensaje si falla el usuario o la contraseña: así no se revela cuál existe
     $error = 'Usuario o contraseña incorrectos.';
 }
 
@@ -72,7 +66,7 @@ require __DIR__ . '/../inc/head.php';
                     <p>Acceso para la administración de registros</p>
                 </div>
 
-                <!--Sin action="": el formulario se envía a esta misma página (por POST)-->
+                <!--Sin action: se envía a esta misma página por POST-->
                 <form method="post" class="login-form">
                     <?= csrf_campo() ?>
 
@@ -93,7 +87,7 @@ require __DIR__ . '/../inc/head.php';
                         <div class="campo-icono">
                             <?= icono('candado') ?>
                             <input id="clave" name="clave" type="password" required autocomplete="current-password" placeholder="••••••••">
-                            <!--Botón del ojo: cambia el campo entre "password" (oculto) y "text" (visible)-->
+                            <!--Botón del ojo: muestra u oculta la contraseña (js/login.js)-->
                             <button type="button" class="ver-clave" id="verClave" aria-label="Mostrar contraseña"><?= icono('ojo') ?></button>
                         </div>
                     </div>

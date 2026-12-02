@@ -1,14 +1,16 @@
+/*
+ * CONSULTA PÚBLICA DE ARRENDATARIOS: tabla, filtro por parque, ventana de la clave y de cláusulas.
+ */
 $(function () {
-  //---------config tabla arrendatarios---------
-  //---la tabla solo existe cuando ya se entró a un parque (antes se muestra "Ver mi parque")
+  //----la tabla solo existe cuando ya se entró con una clave
   if ($("#tablaArrendatarios").length) {
-    //---número de la columna "Parque" (-1 si no existe: clave de un solo parque).
-    //---Se calcula ANTES de crear la tabla, porque después DataTables la oculta.
+    //----posición de la columna "Parque" (-1 si no existe: clave de un solo parque).
+    //----Se calcula ANTES de crear la tabla, porque después DataTables la oculta.
     const colParque = $("#tablaArrendatarios th.col-parque").index();
 
     const opciones = {
-      order: [], //---se respeta el orden de PHP (por parque y luego por arrendatario)
-      columnDefs: [{ targets: "no-ordenar", orderable: false }], //---"no-ordenar" = clase del <th> (Venta autorizada)
+      order: [], //----se respeta el orden que trae PHP (parque y luego arrendatario)
+      columnDefs: [{ targets: "no-ordenar", orderable: false }], //----"no-ordenar" = clase del <th>
       language: {
         info: "Mostrando <strong>_START_–_END_</strong> de <strong>_TOTAL_</strong> arrendatarios",
         zeroRecords:
@@ -18,22 +20,22 @@ $(function () {
       },
     };
 
-    //---GERENCIAS (varios parques): en vez de repetir el parque en cada fila, la columna se oculta
+    //----GERENCIAS (varios parques): la columna "Parque" se oculta y cada parque se muestra como título de grupo
     if (colParque >= 0) {
       opciones.columnDefs.push({ targets: colParque, visible: false });
-      opciones.orderFixed = { pre: [[colParque, "asc"]] };
+      opciones.orderFixed = { pre: [[colParque, "asc"]] }; //----siempre agrupado por parque, aunque se ordene otra columna
       opciones.drawCallback = function () {
         const api = this.api();
         const columnas = api.columns(":visible").count();
 
-        //---cuántos arrendatarios tiene cada parque (con la búsqueda aplicada, en todas las páginas)
+        //----arrendatarios por parque (con la búsqueda aplicada, en todas las páginas)
         const totales = {};
         $(api.rows({ search: "applied" }).nodes()).each(function () {
           const parque = this.dataset.parque;
           totales[parque] = (totales[parque] || 0) + 1;
         });
 
-        //---se pone el título antes de la primera fila de cada parque de ESTA página
+        //----fila de título antes de la primera fila de cada parque en ESTA página
         let anterior = null;
         $(api.rows({ page: "current" }).nodes()).each(function () {
           const parque = this.dataset.parque;
@@ -50,35 +52,34 @@ $(function () {
 
     const tabla = crearTabla("#tablaArrendatarios", opciones);
 
-    //------buscador
     $("#buscadorCustom").on("input", function () {
       tabla.search(this.value).draw();
     });
 
-    //------filtro por parque (solo existe con clave de gerencia)
+    //----filtro por parque (solo con clave de gerencia). ^...$ = nombre exacto, no "contiene".
     $("#filtroParque").on("change", function () {
       const valor = this.value ? "^" + $.fn.dataTable.util.escapeRegex(this.value) + "$" : "";
       tabla.column(colParque).search(valor, true, false).draw();
     });
   }
 
-  //-------ventana de las clausulas del contrato
+  //----ventana de las cláusulas del contrato
   $("#btnClausulas").on("click", function () {
     document.getElementById("modalClausulas").showModal();
   });
 
-  //-------ventana de la clave del parque ("Ver mi parque")
+  //----ventana de la clave ("Ver mi parque")
   const modalParque = document.getElementById("modalParque");
   $("#btnVerParque").on("click", function () {
     modalParque.showModal();
   });
-  //---si la clave fue incorrecta, PHP marca la ventana con data-abrir: se abre sola para mostrar el error
+  //----clave incorrecta: PHP marca la ventana con data-abrir y se abre sola con el error
   if (modalParque && modalParque.hasAttribute("data-abrir")) {
     modalParque.showModal();
   }
 
-  //-----botón "Entrar": mientras el servidor revisa la clave se muestra "Entrando…" con un círculo girando.
-  //-----disabled: así no se envía dos veces si presionan varias veces.
+  //----botón "Entrar": muestra "Entrando…" mientras el servidor revisa la clave.
+  //----disabled evita que se envíe dos veces.
   const btnEntrar = document.getElementById("btnEntrar");
   const textoEntrar = btnEntrar ? btnEntrar.innerHTML : "";
   $("#modalParque form").on("submit", function () {
@@ -86,8 +87,7 @@ $(function () {
     btnEntrar.classList.add("btn-cargando");
     btnEntrar.innerHTML = '<span class="circulo-carga" aria-hidden="true"></span> Entrando…';
   });
-  //-----si vuelven con el botón "atrás" del navegador, la página puede salir de la memoria
-  //-----con el botón todavía en "Entrando…": se regresa a como estaba
+  //----al volver con "atrás", el navegador puede mostrar la página con el botón aún en "Entrando…": se restaura
   window.addEventListener("pageshow", function () {
     if (!btnEntrar) return;
     btnEntrar.disabled = false;
@@ -95,7 +95,7 @@ $(function () {
     btnEntrar.innerHTML = textoEntrar;
   });
 
-  //-----botón del ojo: muestra u oculta la clave
+  //----botón del ojo: muestra u oculta la clave
   $("#verClave").on("click", function () {
     const campo = document.getElementById("clave");
     const oculta = campo.type === "password";
@@ -103,8 +103,8 @@ $(function () {
     this.setAttribute("aria-label", oculta ? "Ocultar clave" : "Mostrar clave");
   });
 
-  //-----close modal: los botones de cerrar y el clic en el fondo oscuro sirven para las dos ventanas
-  //-----closest("dialog") = la ventana en la que está el botón
+  //----cerrar ventanas: botones de cerrar o clic en el fondo oscuro.
+  //----closest("dialog") = la ventana donde está el botón
   $(".btn-cerrar-modal").on("click", function () {
     this.closest("dialog").close();
   });

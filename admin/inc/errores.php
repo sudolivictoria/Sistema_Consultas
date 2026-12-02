@@ -1,8 +1,7 @@
 <?php
 /*
- *-------------------------------------------
- * Lista de errores de validación de un formulario.
- * ------------------------------------------
+ * Lista de errores de validación del formulario.
+ * Se muestra solo si la página llenó $errores.
  */
 if (!empty($errores)): ?>
     <div class="errores" role="alert">

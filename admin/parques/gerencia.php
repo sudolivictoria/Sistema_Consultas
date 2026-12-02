@@ -1,14 +1,11 @@
 <?php
 /*
-   ----------------------------------------------
  * PARQUES - CLAVE DE UN ACCESO DE GERENCIA
- * ----------------------------------------------
- * Las 3 gerencias (Global, Temáticos, Naturales) ya existen en la tabla gerencias:
- * aquí solo se asigna o cambia su clave. Igual que la clave de un parque, se guarda
- * como HASH y después no se puede volver a ver.
+ * Las 3 gerencias (Global, Temáticos, Naturales) ya existen en la tabla gerencias;
+ * aquí solo se asigna o cambia su clave. Se guarda como hash: no se puede volver a ver.
  */
 require_once __DIR__ . '/../inc/auth.php';
-require_once __DIR__ . '/../../inc/acceso_parque.php';   //----acceso_por_clave(): para no repetir claves
+require_once __DIR__ . '/../../inc/acceso_parque.php';   //----acceso_por_clave(), indice_clave()
 
 $id = (int) ($_GET['id'] ?? 0);
 $errores = [];
@@ -20,7 +17,6 @@ if (!$gerencia) {
 }
 $tieneClave = $gerencia['clave'] !== null;
 
-//------PROCESAR EL FORMULARIO
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verificar();
 
@@ -31,12 +27,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (mb_strlen($clave) < 6) {
         $errores[] = 'La clave debe tener al menos 6 caracteres.';
     } elseif (acceso_por_clave($conexion, $clave, 'gerencias', $id)) {
-        //----si dos accesos tuvieran la misma clave, no se sabría a cuál entrar
+        //----Dos accesos con la misma clave: no se sabría a cuál entrar
         $errores[] = 'Esa clave ya la usa un parque u otra gerencia. Escriba una distinta.';
     }
 
     if (!$errores) {
-        //----clave_indice: para encontrar la clave rápido al entrar (ver indice_clave() en inc/acceso_parque.php)
+        //----Se guarda el hash y el índice de búsqueda (ver indice_clave() en inc/acceso_parque.php)
         guardar_registro($conexion, 'gerencias', [
             'clave'        => password_hash($clave, PASSWORD_DEFAULT),
             'clave_indice' => indice_clave($clave),
@@ -48,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-//--------LISTADO DE FONDO + FORMULARIO LATERAL
+//----Página: listado de parques de fondo + panel lateral
 $titulo     = 'Clave de gerencia';
 $seccion    = 'parques';
 $tituloForm = $gerencia['nombre'];
@@ -68,8 +64,8 @@ require __DIR__ . '/../inc/drawer_inicio.php';
 
 <div class="grupo">
     <label for="clave"><?= $tieneClave ? 'Nueva clave' : 'Clave de la gerencia' ?></label>
-    <!--type="text" (no password): quien administra necesita ver lo que escribe para luego entregarla.
-        Nunca se rellena con la clave actual: solo existe su hash.-->
+    <!--type="text" y no password: quien administra necesita ver lo que escribe para entregarla.
+         Nunca se rellena con la clave actual: solo existe su hash.-->
     <input id="clave" name="clave" type="text" maxlength="100" required class="entrada" autocomplete="off" spellcheck="false">
     <span class="ayuda">Mínimo 6 caracteres. Anótela antes de guardar: por seguridad, después no se puede volver a ver.</span>
 </div>

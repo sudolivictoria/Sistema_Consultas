@@ -1,16 +1,15 @@
 <?php
 /*
----------------------------------------------------------
- *         CLÁUSULAS CONTRACTUALES - LISTADO 
- * -------------------------------------------------------
+ * CLÁUSULAS CONTRACTUALES - LISTADO
+ * Lo incluyen index.php y form.php.
  */
 
-
+//----Si alguien abre este archivo directo (sin pasar por auth.php), se le manda al index
 if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     header('Location: index.php');
     exit;
 }
-//----------ordenar por el numero de clausula
+//----En el orden en que se muestran en la consulta pública
 $resultado = $conexion->query("SELECT id, numero, titulo FROM clausulas ORDER BY numero");
 ?>
 
@@ -42,7 +41,6 @@ $resultado = $conexion->query("SELECT id, numero, titulo FROM clausulas ORDER BY
             </tr>
         </thead>
         <tbody>
-            <!--cada fila de la tabla es una cláusula, con botones para editar o eliminar-->
             <?php while ($f = $resultado->fetch_assoc()): ?>
                 <tr>
                     <td data-label="N.º"><span class="ref"><?= e($f['numero']) ?></span></td>

@@ -1,45 +1,27 @@
 <?php
 /*
- * ============================================================================
- * BOOTSTRAP: el "arranque" de todo el panel /admin
- * ============================================================================
- * Todas las páginas del admin incluyen este archivo primero (directo o a
- * través de auth.php). Aquí se hace lo que TODAS necesitan:
- *   1. Conectarse a la base de datos
- *   2. Iniciar la sesión
- *   3. Definir funciones de ayuda que se usan en todos lados
+ * BOOTSTRAP DEL PANEL /admin
+ * Lo cargan todas las páginas del admin (directo o a través de auth.php).
+ * Conecta a la base, inicia la sesión y define las funciones comunes del panel.
  */
 
-//__DIR__ evita errores de rutas
 require_once __DIR__ . '/../../conexion.php';
 require_once __DIR__ . '/../../inc/funciones.php';
 require_once __DIR__ . '/../../inc/iconos.php';
 
-//----iniciar_sesion() (en inc/funciones.php) le dice a PHP: "voy a usar $_SESSION".
-//----Está allá porque la consulta pública de arrendatarios también usa sesión (clave del parque).
+//----Está en inc/funciones.php porque la consulta pública de arrendatarios también usa sesión.
 iniciar_sesion();
 
-
-/*
- * ---------------------------------------------------------------------------
- * ----------------------URLs base del panel----------------------------------
- * ---------------------------------------------------------------------------
- * SITE_URL (la URL base de todo el sitio) está en inc/funciones.php
- */
+//----SITE_URL (raíz del sitio) se define en inc/funciones.php
 define('ADMIN_URL', SITE_URL . '/admin');
 
-//------URL del PDF de normativa interna (la ruta en disco, NORMATIVA_PDF_RUTA, está en inc/funciones.php).
-//------Lleva version() para que, al reemplazar el PDF, el navegador no muestre el anterior.
+//----URL pública del PDF de normativa. version() evita que el navegador muestre un PDF viejo de su caché.
 define('NORMATIVA_PDF_URL', SITE_URL . '/' . version('uploads/normativa-interna.pdf'));
 
 
-/*
- * ---------------------------------------------------------------------------
- * ---------------------FUNCIONES ADMIN---------------------------------------
- * ---------------------------------------------------------------------------
- */
+/* ---------------------------- NAVEGACIÓN ---------------------------- */
 
-//----redirigir() = redirige a otra página del admin y termina la ejecución.
+//----Redirige a una página del admin y detiene el script.
 function redirigir($ruta)
 {
     header('Location: ' . ADMIN_URL . '/' . ltrim($ruta, '/'));
@@ -48,17 +30,13 @@ function redirigir($ruta)
 
 
 /*
- * ---------------------------------------------------------------------------
- * ---------------------FUNCIONES DE BASE DE DATOS----------------------------
- * ---------------------------------------------------------------------------
- * Todos los módulos (convenios, exonerados, arrendatarios, cláusulas) hacen lo
- * mismo: buscar un registro por id, guardarlo (INSERT o UPDATE) y eliminarlo.
- * En vez de repetir ese código en cada archivo, está una sola vez aquí.
- * OJO: $tabla y los nombres de columnas los escribe el programador en el código,
- * nunca vienen del formulario. Los VALORES siempre van con "?" (consulta preparada).
+ * ------------------------- BASE DE DATOS -------------------------
+ * Funciones genéricas que usan todos los módulos.
+ * $tabla y los nombres de columna los escribe el programador, nunca vienen del formulario.
+ * Los valores siempre van como "?" (consulta preparada).
  */
 
-//----devuelve la fila con ese id como arreglo, o null si no existe
+//----Devuelve la fila con ese id, o null si no existe.
 function buscar_registro($conexion, $tabla, $columnas, $id)
 {
     $stmt = $conexion->prepare("SELECT $columnas FROM $tabla WHERE id = ?");
@@ -67,30 +45,28 @@ function buscar_registro($conexion, $tabla, $columnas, $id)
 }
 
 /*
- * guardar_registro(): crea o actualiza un registro
- *   $datos = ['referencia' => 'ISTU01', 'institucion' => '...']   (columna => valor)
- *   $id    = 0 -> INSERT (nuevo)  |  $id = 5 -> UPDATE del registro 5
+ * Crea o actualiza un registro.
+ *   $datos = ['columna' => valor, ...]
+ *   $id = 0 -> INSERT  |  $id > 0 -> UPDATE de ese registro
  */
 function guardar_registro($conexion, $tabla, array $datos, $id)
 {
-    //----arma "referencia = ?, institucion = ?, ..." a partir de las claves del arreglo
+    //----Arma "col1 = ?, col2 = ?, ..." con las claves del arreglo
     $campos  = implode(', ', array_map(fn($columna) => "$columna = ?", array_keys($datos)));
     $valores = array_values($datos);
 
-    //----"INSERT ... SET campo = ?" es una forma de MySQL que permite usar la misma
-    //----lista de campos para INSERT y para UPDATE
+    //----MySQL acepta "INSERT ... SET", así INSERT y UPDATE usan la misma lista de campos
     if ($id) {
-        $valores[] = $id;   //----el último ? es el del WHERE id = ?
+        $valores[] = $id;   //----para el "WHERE id = ?"
         $sql = "UPDATE $tabla SET $campos WHERE id = ?";
     } else {
         $sql = "INSERT INTO $tabla SET $campos";
     }
 
-    //----execute($valores) reemplaza cada ? en orden
     $conexion->prepare($sql)->execute($valores);
 }
 
-//----elimina el registro con ese id. Devuelve true si se borró algo.
+//----Elimina el registro. Devuelve true si se borró algo.
 function eliminar_registro($conexion, $tabla, $id)
 {
     $stmt = $conexion->prepare("DELETE FROM $tabla WHERE id = ?");
@@ -99,17 +75,16 @@ function eliminar_registro($conexion, $tabla, $id)
 }
 
 /*
- * eliminar_y_volver(): todo lo que hace un eliminar.php
- * -----------------------------------------------------
- * Solo acepta POST con token CSRF, borra el registro, deja el mensaje y regresa al listado. Así cada eliminar.php queda en una sola línea.
+ * Todo lo que hace un eliminar.php: acepta solo POST con token CSRF,
+ * borra el registro, deja el mensaje y vuelve al listado.
  */
 function eliminar_y_volver($conexion, $tabla, $listado, $mensajeOk, $mensajeNoExiste)
 {
-    //----si abren eliminar.php directamente en el navegador, vuelve al listado
+    //----Si abren eliminar.php directo en el navegador (GET), no se borra nada
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         redirigir($listado);
     }
-    csrf_verificar();   //----confirma que el formulario salió de nuestro listado
+    csrf_verificar();
 
     if (eliminar_registro($conexion, $tabla, (int) ($_POST['id'] ?? 0))) {
         flash($mensajeOk, 'eliminado');
@@ -119,21 +94,16 @@ function eliminar_y_volver($conexion, $tabla, $listado, $mensajeOk, $mensajeNoEx
     redirigir($listado);
 }
 
-
-/*
- * La protección CSRF (csrf_campo, csrf_verificar) está en inc/funciones.php:
- * también la usa el formulario de la clave del parque en la consulta pública.
- */
+//----La protección CSRF (csrf_campo, csrf_verificar) está en inc/funciones.php.
 
 
 /*
- *-------------------------------------------
- * Mensajes "flash"
- * ------------------------------------------
- * Después de guardar redirigimos al listado
+ * ------------------------- MENSAJES FLASH -------------------------
+ * Mensaje que se guarda en la sesión antes de redirigir y se muestra
+ * una sola vez en la página siguiente (el aviso verde/rojo).
  */
 
-//----flash() = guarda o devuelve un mensaje flash en la sesión.
+//----flash('texto', 'tipo') lo guarda. flash() sin parámetros lo devuelve y lo borra.
 function flash($mensaje = null, $tipo = 'ok')
 {
     if ($mensaje !== null) {
@@ -145,14 +115,17 @@ function flash($mensaje = null, $tipo = 'ok')
     return $f;
 }
 
-//----limpia un valor: si es null o vacío, devuelve null; si tiene algo, lo devuelve tal cual.
+
+/* ------------------------- AYUDAS DE FORMULARIO ------------------------- */
+
+//----Quita espacios; si queda vacío devuelve null (se guarda NULL en la base).
 function vacio_a_null($valor)
 {
     $valor = trim($valor ?? '');
     return $valor === '' ? null : $valor;
 }
 
-//-----devuelve true si la fecha es nula o válida (YYYY-MM-DD)
+//----true si la fecha es null o una fecha real con formato AAAA-MM-DD.
 function fecha_valida($fecha)
 {
     if ($fecha === null) return true;
@@ -160,7 +133,7 @@ function fecha_valida($fecha)
     return $d && $d->format('Y-m-d') === $fecha;
 }
 
-//-----select_si_no() = genera un <select> con las opciones SI y NO, marcando la que corresponda.
+//----<select> con las opciones SI / NO; los textos visibles se pueden cambiar (ej. "Vigente").
 function select_si_no($nombre, $valor, $textoSi = 'SI', $textoNo = 'NO')
 {
     $valor = si_no($valor);
@@ -171,7 +144,7 @@ function select_si_no($nombre, $valor, $textoSi = 'SI', $textoNo = 'NO')
     return $html . '</select>';
 }
 
-//-----inicial() devuelve la primera letra de un nombre, en mayúscula.
+//----Primera letra del nombre en mayúscula (el círculo del usuario en el menú).
 function inicial($nombre)
 {
     return mb_strtoupper(mb_substr(trim($nombre ?? ''), 0, 1));

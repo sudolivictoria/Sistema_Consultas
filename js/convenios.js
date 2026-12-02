@@ -1,14 +1,14 @@
 /*
- * CONSULTA PÚBLICA DE CONVENIOS
+ * CONSULTA PÚBLICA DE CONVENIOS: tabla, filtros y ventana de detalle.
  */
 $(function () {
   // ---------------------------------------------------------------------------
-  // -------------------------CONFIGURACIÓN DE LA TABLA-------------------------
+  // ---------------------------------TABLA-------------------------------------
   // ---------------------------------------------------------------------------
   const tabla = crearTabla("#tablaConvenios", {
     order: [[0, "asc"]],
     columnDefs: [
-      { targets: [6, 7], visible: false }, //----exoneracion y promocion ocultas
+      { targets: [6, 7], visible: false }, //----exoneración y promoción: ocultas, solo para filtrar
       { targets: 8, orderable: false },
     ],
     language: {
@@ -18,27 +18,26 @@ $(function () {
     },
   });
 
-  //-------buscador personalizado
   $("#buscadorCustom").on("input", function () {
     tabla.search(this.value).draw();
   });
 
   // ---------------------------------------------------------------------------
-  // ---Filtros (Todos / Vigentes / No vigentes / Exoneración / Promoción)------
+  // ------Filtros (Todos / Vigentes / No vigentes / Exoneración / Promoción)---
   // ---------------------------------------------------------------------------
   $(".tab").on("click", function () {
     const boton = $(this);
 
-    //---------------------------------cambia el estilo del botón activo
+    //----marca el botón activo
     $(".tab").removeClass("activa").attr("aria-pressed", "false");
     boton.addClass("activa").attr("aria-pressed", "true");
 
-    //-----limpia los filtros
+    //----quita los filtros anteriores (columna 2 = estado, 6 = exoneración, 7 = promoción)
     tabla.column(2).search("");
     tabla.column(6).search("");
     tabla.column(7).search("");
 
-    //------aplica el filtro correspondiente al botón 
+    //----aplica el del botón. ^...$ = valor exacto ("SI" no debe coincidir con otra cosa)
     if (boton.data("tipo") === "vigencia") {
       tabla.column(2).search("^" + boton.data("val") + "$", true, false);
     } else if (boton.data("tipo") === "exprom") {
@@ -51,9 +50,11 @@ $(function () {
   // -------------------------DETALLE DEL CONVENIO------------------------------
   // ---------------------------------------------------------------------------
   const modal = document.getElementById("modalDetalle");
+
+  //----si la página se recargó con una ventana abierta, se vuelve a abrir (localStorage la recuerda)
   const refGuardada = localStorage.getItem("modalDetalleRef");
   if (refGuardada) {
-    //----accede a los datos de todas las filas
+    //----busca en TODAS las filas, no solo en la página visible
     const boton = $(tabla.rows().nodes())
       .find(".btn-detalle")
       .filter(function () {
@@ -62,14 +63,14 @@ $(function () {
     if (boton.length) mostrarDetalle(boton.data("convenio"));
   }
 
-  //----trae los datos del convenio del botón y los muestra en el modal para ver el detalle del convenio
+  //----botón "Ver": los datos vienen en data-convenio (JSON armado en PHP)
   $(document).on("click", ".btn-detalle", function () {
     const datos = $(this).data("convenio");
     localStorage.setItem("modalDetalleRef", datos.ref);
     mostrarDetalle(datos);
   });
 
-  //------------cerrar el modal de detalle del convenio
+  //----cerrar: botones o clic en el fondo oscuro
   $(".btn-cerrar-modal").on("click", function () {
     modal.close();
   });
@@ -80,7 +81,7 @@ $(function () {
     localStorage.removeItem("modalDetalleRef");
   });
 
-  //----------muestra el detalle del convenio en el modal
+  //----llena la ventana con los datos del convenio y la abre
   function mostrarDetalle(d) {
     $("#m-ref").text(d.ref);
     $("#m-inst").text(d.inst);
@@ -88,7 +89,7 @@ $(function () {
     $("#m-ven").text(d.ven);
     $("#m-plazo").text(d.plazo);
 
-    //----------vigente o no vigente: cambia el texto y el color del círculo
+    //----estado: texto y color
     const vigente = d.vig === "SI";
     $("#m-estado")
       .text(vigente ? "Vigente" : "No vigente")
@@ -104,15 +105,15 @@ $(function () {
     if (!modal.open) modal.showModal();
   }
 
-  //----------muestra u oculta una sección del detalle según si hay texto
-  //----------.text() y NO .html(): si el texto trae etiquetas (<script>...), se muestran como texto y no se ejecutan
+  //----muestra la sección si tiene texto; si no, la oculta.
+  //----.text() y no .html(): si el texto trae etiquetas (<script>...), se ven como texto y no se ejecutan
   function mostrarSeccion(idSeccion, idTexto, texto) {
     const hayTexto = texto && String(texto).trim() !== "";
     if (hayTexto) $(idTexto).text(texto);
     $(idSeccion).toggle(Boolean(hayTexto));
   }
 
-  //----------colores para los circulos de las secciones del dettalle del convenio
+  //----alterna azul y verde en los círculos de las secciones visibles
   function alternarColores() {
     $(".detalle-seccion")
       .filter(function () {

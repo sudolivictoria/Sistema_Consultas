@@ -1,8 +1,7 @@
 <?php
 /*
-   -------------------------------------------------
  * CLÁUSULAS - ELIMINAR
- * -------------------------------------------------
+ * Todo lo hace eliminar_y_volver() (admin/inc/bootstrap.php).
  */
 require_once __DIR__ . '/../inc/auth.php';
 

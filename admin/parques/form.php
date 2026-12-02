@@ -1,20 +1,17 @@
 <?php
 /*
-   ----------------------------------------------
  * PARQUES - FORMULARIO (crear y editar)
- * ----------------------------------------------
- * La clave se guarda como HASH (password_hash), igual que las contraseñas de los usuarios:
- * después de guardarla NO se puede volver a ver, solo reemplazar por otra.
+ * La clave se guarda como hash (igual que las contraseñas): después de guardarla
+ * no se puede volver a ver, solo reemplazar.
  */
 require_once __DIR__ . '/../inc/auth.php';
-require_once __DIR__ . '/../../inc/acceso_parque.php';   //----acceso_por_clave(): para no repetir claves; TIPOS_PARQUE
+require_once __DIR__ . '/../../inc/acceso_parque.php';   //----acceso_por_clave(), indice_clave(), TIPOS_PARQUE
 
 $id = (int) ($_GET['id'] ?? 0);
 $errores = [];
 
-//----VALORES INICIALES
 $par = ['nombre' => '', 'tipo' => null];
-$tieneClave = false;   //----si el parque ya tiene clave (al editar)
+$tieneClave = false;   //----al editar: si el parque ya tiene clave
 
 if ($id) {
     $fila = buscar_registro($conexion, 'parques', 'nombre, tipo, clave', $id);
@@ -26,18 +23,17 @@ if ($id) {
     $tieneClave = $fila['clave'] !== null;
 }
 
-//------PROCESAR EL FORMULARIO
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verificar();
 
-    //----tipo: 'tematico', 'natural' o vacío (NULL = sin clasificar: solo lo ve el acceso Global)
+    //----tipo: 'tematico', 'natural' o NULL (sin clasificar: solo lo ve el acceso Global)
     $par   = ['nombre' => trim($_POST['nombre'] ?? ''), 'tipo' => vacio_a_null($_POST['tipo'] ?? '')];
     $clave = trim($_POST['clave'] ?? '');
 
     if ($par['nombre'] === '') {
         $errores[] = 'El nombre del parque es obligatorio.';
     } else {
-        //----el nombre no se puede repetir (la base lo exige: UNIQUE). Se revisa antes para dar un mensaje claro.
+        //----El nombre es UNIQUE en la base; se revisa antes para dar un mensaje claro
         $stmt = $conexion->prepare("SELECT COUNT(*) FROM parques WHERE nombre = ? AND id <> ?");
         $stmt->execute([$par['nombre'], $id]);
         if ($stmt->get_result()->fetch_row()[0] > 0) $errores[] = 'Ya existe un parque con ese nombre.';
@@ -45,19 +41,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($par['tipo'] !== null && !isset(TIPOS_PARQUE[$par['tipo']])) $errores[] = 'Seleccione un tipo de parque válido.';
 
-    //----la clave es obligatoria al crear; al editar, vacía = se queda la que tenía
+    //----Al crear la clave es obligatoria; al editar, vacía = se mantiene la actual
     if ($clave === '') {
         if (!$tieneClave) $errores[] = 'Escriba la clave del parque: sin ella nadie puede ver sus arrendatarios.';
     } elseif (mb_strlen($clave) < 6) {
         $errores[] = 'La clave debe tener al menos 6 caracteres.';
     } elseif (acceso_por_clave($conexion, $clave, 'parques', $id)) {
-        //----si dos accesos tuvieran la misma clave, no se sabría a cuál entrar
+        //----Dos accesos con la misma clave: no se sabría a cuál entrar
         $errores[] = 'Esa clave ya la usa otro parque o una gerencia. Escriba una distinta.';
     }
 
     if (!$errores) {
-        //----solo si se escribió una clave nueva, se guarda su hash
-        //----clave_indice: para encontrar la clave rápido al entrar (ver indice_clave() en inc/acceso_parque.php)
+        //----Solo si escribieron una clave nueva se guarda su hash y su índice de búsqueda
         if ($clave !== '') {
             $par['clave']        = password_hash($clave, PASSWORD_DEFAULT);
             $par['clave_indice'] = indice_clave($clave);
@@ -76,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-//--------LISTADO DE FONDO + FORMULARIO LATERAL
+//----Página: listado de fondo + panel lateral con el formulario
 $titulo     = $id ? 'Editar parque' : 'Nuevo parque';
 $seccion    = 'parques';
 $tituloForm = $titulo;
@@ -104,7 +99,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
     <label for="clave">
         <?= $tieneClave ? 'Nueva clave <span class="opcional">(opcional)</span>' : 'Clave del parque' ?>
     </label>
-    <!--type="text" (no password): quien administra necesita ver lo que escribe para luego entregarla.-->
+    <!--type="text" y no password: quien administra necesita ver lo que escribe para entregarla-->
     <input id="clave" name="clave" type="text" maxlength="100" class="entrada" autocomplete="off" spellcheck="false" <?= $tieneClave ? '' : 'required' ?>>
     <span class="ayuda">
         <?php if ($tieneClave): ?>
