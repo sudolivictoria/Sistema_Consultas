@@ -1,7 +1,6 @@
 <?php
 /*
- * CLÁUSULAS CONTRACTUALES - página del listado.
- * En el menú aparece dentro de "Arrendatarios".
+ * CLÁUSULAS CONTRACTUALES - listado.
  */
 require_once __DIR__ . '/../inc/auth.php';
 

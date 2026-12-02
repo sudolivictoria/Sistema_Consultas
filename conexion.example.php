@@ -1,17 +1,16 @@
 <?php
 /*
  * PLANTILLA DE CONEXIÓN
- * Copiar como conexion.php y poner los datos reales del servidor.
- * conexion.php no se sube al repositorio (está en .gitignore).
+ * conexion.php está en .gitignore (no se versiona).
  */
 
-//----Datos de la base de datos
+//----Credenciales de la BD
 $host = "localhost";
 $usuario = "root";
 $password = "";
 $base_datos = "exonerados";
 
-//----Si MySQL no responde, se registra el detalle y la persona ve un mensaje amable
+//----Si MySQL no responde: detalle al log y mensaje genérico al usuario
 try {
     $conexion = new mysqli($host, $usuario, $password, $base_datos);
     $conexion->set_charset("utf8mb4");
@@ -21,6 +20,6 @@ try {
     exit('El sistema no está disponible en este momento. Intente más tarde.');
 }
 
-//----Llave secreta para buscar rápido las claves de parques y gerencias (ver inc/acceso_parque.php).
-//----Usar un texto largo y aleatorio, y no cambiarlo después: los índices guardados dejarían de coincidir.
+//----Llave del índice HMAC de claves de parques y gerencias (ver inc/acceso_parque.php).
+//----Texto largo y aleatorio. No cambiarla después: los índices guardados dejarían de coincidir.
 define('CLAVE_SECRETA', 'CAMBIAR_POR_UNA_LLAVE_ALEATORIA');

@@ -1,7 +1,7 @@
 <?php
 /*
  * CONSULTA PÚBLICA DE CONVENIOS
- * Tabla con buscador, filtros y ventana de detalle de cada convenio (todo en js/convenios.js).
+ * Tabla, filtros y modal de detalle (lógica en js/convenios.js).
  */
 $titulo = 'Consulta de convenios';
 require __DIR__ . '/../inc/publico_inicio.php';
@@ -27,7 +27,7 @@ $convenios = $conexion->query(
                 <?= icono('buscar', 20, 2.2) ?>
                 <input id="buscadorCustom" type="search" placeholder="Nombre de la institución o referencia…" autocomplete="off">
             </div>
-            <!--Filtros: data-tipo indica qué filtra cada botón; data-col es la columna oculta (js/convenios.js)-->
+            <!--Filtros: data-tipo = qué filtra; data-col = columna oculta (js/convenios.js)-->
             <div class="tabs tabs-alto" role="group" aria-label="Filtrar convenios">
                 <button type="button" class="tab activa" data-tipo="todos" aria-pressed="true">Todos</button>
                 <button type="button" class="tab" data-tipo="vigencia" data-val="SI" aria-pressed="false">Vigentes</button>
@@ -47,8 +47,8 @@ $convenios = $conexion->query(
                 <th scope="col">Suscripción</th>
                 <th scope="col">Vencimiento</th>
                 <th scope="col">Plazo</th>
-                <th scope="col">Exoneración</th><!--columna oculta: solo para el filtro-->
-                <th scope="col">Promoción</th><!--columna oculta: solo para el filtro-->
+                <th scope="col">Exoneración</th><!--columna oculta, solo para filtrar-->
+                <th scope="col">Promoción</th><!--columna oculta, solo para filtrar-->
                 <th scope="col" class="derecha">Detalle</th>
             </tr>
         </thead>
@@ -60,8 +60,8 @@ $convenios = $conexion->query(
                 $promocion   = si_no($c['promocion']);
                 $vencimiento = fecha_mostrar($c['vencimiento']);
 
-                //----Datos de la ventana de detalle. Van como JSON en data-convenio del botón "Ver".
-                //----Exoneración y promoción solo se envían si la columna dice SI.
+                //----Payload del modal de detalle: JSON en data-convenio del botón "Ver".
+                //----Exoneración y promoción solo se incluyen si el flag es SI.
                 $detalle = [
                     'ref'   => $c['referencia'],
                     'inst'  => $c['institucion'],
@@ -78,9 +78,9 @@ $convenios = $conexion->query(
                 <tr>
                     <td data-label="Ref."><span class="ref"><?= e($c['referencia']) ?></span></td>
                     <td data-label="Institución" class="fuerte"><?= e($c['institucion']) ?></td>
-                    <!--data-search="SI/NO": lo usa el filtro Vigentes / No vigentes-->
+                    <!--data-search="SI/NO": usado por el filtro Vigentes / No vigentes-->
                     <td data-label="Estado" data-search="<?= $vigencia ?>"><?= badge_vigencia($vigencia) ?></td>
-                    <!--data-order: ordena por la fecha real, no por el texto mostrado-->
+                    <!--data-order: ordena por la fecha Y-m-d, no por el texto mostrado-->
                     <td data-label="Suscripción" class="numeros" data-order="<?= e($c['suscripcion']) ?>"><?= fecha_o_indefinido($c['suscripcion']) ?></td>
                     <td data-label="Vencimiento" class="numeros" data-order="<?= e($c['vencimiento']) ?>"><?= fecha_o_indefinido($c['vencimiento']) ?></td>
                     <td data-label="Plazo" class="tenue sin-cortar"><?= texto_o_indefinido($c['plazo']) ?></td>
@@ -98,7 +98,7 @@ $convenios = $conexion->query(
     </table>
 </section>
 
-<!--VENTANA DE DETALLE: js/convenios.js la llena con los datos del botón "Ver"-->
+<!--MODAL DE DETALLE: js/convenios.js lo llena con el JSON del botón "Ver"-->
 <dialog id="modalDetalle" class="modal" aria-labelledby="m-inst">
     <div class="detalle-cabecera">
         <div class="detalle-fila">
@@ -121,7 +121,7 @@ $convenios = $conexion->query(
         <div class="detalle-dato"><small>Plazo</small><strong id="m-plazo"></strong></div>
     </div>
 
-    <!--Secciones: se ocultan si vienen vacías. js/convenios.js alterna el color (azul/verde) de las visibles-->
+    <!--Secciones vacías se ocultan; js/convenios.js alterna el color (azul/verde) de las visibles-->
     <div class="detalle-cuerpo">
         <div id="padre-desc" class="detalle-seccion">
             <span class="detalle-circulo"><?= icono('documento') ?></span>

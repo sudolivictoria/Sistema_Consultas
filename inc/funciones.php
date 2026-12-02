@@ -1,55 +1,55 @@
 <?php
 /*
  * FUNCIONES COMPARTIDAS (sitio público y panel /admin)
- * Las que solo usa el panel (base de datos, mensajes flash) están en admin/inc/bootstrap.php.
+ * Lo exclusivo del panel (BD, flash) está en admin/inc/bootstrap.php.
  */
 
 /* ---------------------------- URL BASE DEL SITIO ---------------------------- */
-//----Carpeta del proyecto dentro del servidor web: '' si está en la raíz, '/sistema_consultas' si está en una subcarpeta.
-//----Así los enlaces funcionan igual en Laragon y en producción.
+//----Ruta base del proyecto relativa al DOCUMENT_ROOT: '' en la raíz, '/sistema_consultas' en subcarpeta.
+//----Permite generar URLs que funcionan igual en Laragon y en producción.
 $raizWeb   = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
 $raizSitio = str_replace('\\', '/', dirname(__DIR__));
 define('SITE_URL', stripos($raizSitio, $raizWeb) === 0 ? substr($raizSitio, strlen($raizWeb)) : '');
 unset($raizWeb, $raizSitio);
 
 /* --------------------------- ERRORES INESPERADOS --------------------------- */
-//----Si algo falla sin control (ej. error de MySQL), se guarda el detalle en el registro de errores
-//----de PHP y la persona ve un mensaje amable en vez del error técnico.
+//----Handler global de excepciones: registra el detalle en el log de PHP
+//----y muestra un mensaje genérico (no expone errores técnicos).
 set_exception_handler(function ($ex) {
     error_log('Error no controlado: ' . $ex->getMessage() . ' en ' . $ex->getFile() . ':' . $ex->getLine());
     http_response_code(500);
     echo '<p style="font-family: sans-serif; padding: 24px">Ocurrió un error inesperado. Intente de nuevo; si el problema continúa, avise a soporte técnico.</p>';
 });
 
-//----Ruta en disco del PDF de normativa interna (se sube desde el panel, se muestra en el sitio público)
+//----Ruta física del PDF de normativa (lo sube el panel, lo muestra el sitio público)
 define('NORMATIVA_PDF_RUTA', __DIR__ . '/../uploads/normativa-interna.pdf');
 
 /*
  * ------------------------- SESIÓN Y PROTECCIÓN CSRF -------------------------
- * Las usan el panel /admin y la consulta pública de arrendatarios (clave del parque).
+ * Las usan el panel y la consulta pública de arrendatarios.
  */
 
-//----Duración de una sesión: 8 horas (una jornada), en segundos
+//----Vida de la sesión: 8 h (en segundos)
 const DURACION_SESION = 8 * 60 * 60;
 
-//----Inicia la sesión ($_SESSION: datos guardados en el servidor entre páginas) con opciones seguras.
+//----session_start con flags de seguridad. Idempotente.
 function iniciar_sesion()
 {
-    if (session_status() === PHP_SESSION_ACTIVE) return;   //----ya estaba iniciada
+    if (session_status() === PHP_SESSION_ACTIVE) return;   //----ya iniciada
     session_start([
-        'cookie_httponly' => true,    //----JavaScript no puede leer la cookie de sesión
-        'cookie_samesite' => 'Lax',   //----otro sitio no puede enviar formularios con la sesión de la persona
-        'use_strict_mode' => true,    //----PHP rechaza ids de sesión que él no creó
-        'gc_maxlifetime'  => DURACION_SESION,   //----sesiones inactivas se borran después de este tiempo
+        'cookie_httponly' => true,    //----cookie inaccesible desde JS (mitiga XSS)
+        'cookie_samesite' => 'Lax',   //----no se envía en POST desde otros sitios (mitiga CSRF)
+        'use_strict_mode' => true,    //----rechaza ids de sesión no generados por PHP (session fixation)
+        'gc_maxlifetime'  => DURACION_SESION,   //----recolección de sesiones inactivas
     ]);
 }
 
 /*
- * CSRF: cada sesión tiene un código secreto (token) que va oculto en cada formulario.
- * Al recibir un POST se compara: si no coincide, el formulario no salió de nuestro sitio.
+ * CSRF: token aleatorio por sesión que viaja oculto en cada formulario.
+ * En cada POST se compara; si no coincide, la petición no salió de este sitio.
  */
 
-//----Devuelve el token de la sesión (lo crea la primera vez)
+//----Token de la sesión (lazy: se genera la primera vez)
 function csrf_token()
 {
     if (empty($_SESSION['csrf'])) {
@@ -58,13 +58,13 @@ function csrf_token()
     return $_SESSION['csrf'];
 }
 
-//----Campo oculto con el token; va dentro de cada <form method="post">
+//----<input hidden> con el token, para cada <form method="post">
 function csrf_campo()
 {
     return '<input type="hidden" name="csrf" value="' . csrf_token() . '">';
 }
 
-//----Compara el token recibido con el de la sesión. Si no coincide, detiene todo.
+//----Valida el token (hash_equals: comparación en tiempo constante). Si falla: 400 y die.
 function csrf_verificar()
 {
     $token = $_SESSION['csrf'] ?? '';
@@ -76,26 +76,26 @@ function csrf_verificar()
 
 /* ---------------------------- MOSTRAR DATOS ---------------------------- */
 
-//----Escapa texto para imprimirlo en HTML (convierte < > " ' &). NULL se vuelve ''.
-//----Todo dato que venga de la base o del usuario se imprime con e().
+//----Escape HTML (htmlspecialchars). NULL -> ''.
+//----Todo dato de BD o del usuario se imprime con e() (previene XSS).
 function e($texto)
 {
     return htmlspecialchars($texto ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-//----Normaliza a 'SI' o 'NO' (acepta 'si', ' SI ', null...)
+//----Normaliza a 'SI' | 'NO' (tolera minúsculas, espacios y NULL)
 function si_no($valor)
 {
     return strtoupper(trim($valor ?? '')) === 'SI' ? 'SI' : 'NO';
 }
 
-//----Fecha de la base (2024-08-18) como 18-08-2024. Sin fecha devuelve $siVacia.
+//----Y-m-d -> d-m-Y. Fecha vacía o '0000-00-00' devuelve $siVacia.
 function fecha_mostrar($fecha, $siVacia = 'Indefinido')
 {
     return (!empty($fecha) && $fecha !== '0000-00-00') ? (new DateTime($fecha))->format('d-m-Y') : $siVacia;
 }
 
-//----Etiqueta verde "Vigente" o roja "No vigente"
+//----Badge "Vigente" (verde) / "No vigente" (rojo)
 function badge_vigencia($vigencia)
 {
     return si_no($vigencia) === 'SI'
@@ -103,30 +103,29 @@ function badge_vigencia($vigencia)
         : '<span class="estado estado-vencido">No vigente</span>';
 }
 
-//----El texto escapado o, si está vacío/NULL, "Indefinido" en gris
+//----Texto escapado, o "Indefinido" en gris si está vacío/NULL
 function texto_o_indefinido($texto)
 {
     return trim($texto ?? '') !== '' ? e($texto) : '<span class="indefinido">Indefinido</span>';
 }
 
-//----Para tablas: la fecha (18-08-2024) o "Indefinido" en gris.
-//----(fecha_mostrar() devuelve texto plano, para lugares donde no va HTML)
+//----Versión HTML de fecha_mostrar(): fecha o "Indefinido" en gris.
 function fecha_o_indefinido($fecha)
 {
     $texto = fecha_mostrar($fecha, '');
     return $texto !== '' ? $texto : texto_o_indefinido(null);
 }
 
-//----Canon como $1,250.00, o "Indefinido" en gris si no tiene
+//----Formato moneda ($1,250.00), o "Indefinido"
 function canon_o_indefinido($canon)
 {
     return $canon !== null && $canon !== '' ? '$' . number_format((float) $canon, 2) : texto_o_indefinido(null);
 }
 
 /*
- * Venta autorizada ("Agua, Dulces, ...") como etiquetas.
- * Muestra las primeras $maximo; el resto queda oculto detrás de un botón "+N más".
- * js/tabla.js las despliega solas cuando una oculta coincide con la búsqueda.
+ * Venta autorizada (CSV) como chips.
+ * Muestra $maximo; el resto queda hidden tras un botón "+N más".
+ * js/tabla.js los despliega si la búsqueda coincide con uno oculto.
  */
 function chips_venta($texto, $maximo = 6)
 {
@@ -146,22 +145,22 @@ function chips_venta($texto, $maximo = 6)
     return $html . '</div>';
 }
 
-//----"Agua, , Dulces " -> ['Agua', 'Dulces'] (separa por comas, quita espacios y vacíos)
+//----CSV -> array limpio: "Agua, , Dulces " -> ['Agua', 'Dulces']
 function lista_desde_comas($texto)
 {
     return array_values(array_filter(array_map('trim', explode(',', $texto ?? ''))));
 }
 
 /*
- * Hace legible el texto de una cláusula: cada inciso "a)", "b)"... va en su propia línea.
- * Lo que está antes del primer inciso se muestra como párrafo de introducción.
+ * Formatea una cláusula: cada inciso "a)", "b)"... en su propio <li>.
+ * El texto previo al primer inciso se muestra como párrafo de introducción.
  */
 function formatear_incisos($texto)
 {
     $texto = trim($texto ?? '');
-    //----Corta justo antes de cada " a) ", " b) "... (una letra + paréntesis)
+    //----Split antes de cada " a) ", " b) "... (lookahead: no consume el inciso)
     $partes = preg_split('/\s+(?=[a-zñ]\)\s)/u', $texto);
-    //----Si el primer pedazo no empieza con "a)", es la introducción
+    //----Si el primer fragmento no es un inciso, es la introducción
     $intro = preg_match('/^[a-zñ]\)\s/u', $partes[0]) ? '' : array_shift($partes);
 
     $html = $intro !== '' ? '<p>' . nl2br(e($intro)) . '</p>' : '';
@@ -170,7 +169,7 @@ function formatear_incisos($texto)
         $html .= '<ul class="incisos">';
         foreach ($partes as $inciso) {
             $letra = mb_substr($inciso, 0, 2);          //----"a)"
-            $resto = trim(mb_substr($inciso, 2));       //----el texto del inciso
+            $resto = trim(mb_substr($inciso, 2));       //----texto del inciso
             $html .= '<li><strong>' . e($letra) . '</strong><span>' . nl2br(e($resto)) . '</span></li>';
         }
         $html .= '</ul>';
@@ -181,15 +180,15 @@ function formatear_incisos($texto)
 
 /* ---------------------------- ARCHIVOS CSS Y JS ---------------------------- */
 
-//----Agrega ?v=fecha-de-modificación al archivo. Al cambiarlo, el navegador descarga la versión nueva
-//----en vez de usar la que tiene guardada en caché.
+//----Cache busting: agrega ?v=filemtime. Si el archivo cambia, cambia la URL
+//----y el navegador descarga la versión nueva.
 function version($archivo)
 {
     $ruta = __DIR__ . '/../' . $archivo;
     return $archivo . '?v=' . (file_exists($ruta) ? filemtime($ruta) : '0');
 }
 
-//----<link> para cada hoja de css/ indicada (sin la extensión .css)
+//----<link> por cada hoja de css/ (sin extensión)
 function estilos($raiz, ...$archivos)
 {
     $html = '';
@@ -200,9 +199,8 @@ function estilos($raiz, ...$archivos)
 }
 
 /*
- * Scripts de toda página con tablas: jQuery, DataTables, tabla.js y el script propio de la página.
- * jQuery y DataTables están en js/vendor/ (no se descargan de internet): cargan rápido y
- * funcionan aunque falle la conexión externa.
+ * <script> comunes de páginas con tabla: jQuery, DataTables, tabla.js y el de la página.
+ * Librerías servidas localmente (js/vendor/): sin dependencia de CDN.
  */
 function scripts_tablas($raiz, $scriptPagina)
 {

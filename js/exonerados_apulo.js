@@ -1,5 +1,5 @@
 /*
- * CONSULTA PÚBLICA DE EXONERADOS: tabla y buscador.
+ * CONSULTA PÚBLICA DE EXONERADOS: tabla y búsqueda.
  */
 $(function () {
   const tabla = crearTabla("#tablaExonerados", {
@@ -14,7 +14,7 @@ $(function () {
     },
   });
 
-  //----filtra mientras se escribe
+  //----filtra en cada input
   $("#buscadorCustom").on("input", function () {
     tabla.search(this.value).draw();
   });

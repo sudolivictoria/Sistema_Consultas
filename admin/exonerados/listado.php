@@ -4,7 +4,7 @@
  * Lo incluyen index.php y form.php.
  */
 
-//----Si alguien abre este archivo directo (sin pasar por auth.php), se le manda al index
+//----Acceso directo al archivo (sin auth.php): redirect al index
 if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     header('Location: index.php');
     exit;
@@ -43,10 +43,10 @@ $resultado = $conexion->query("SELECT id, dui, nombre, comunidad FROM exonerados
         <tbody>
             <?php while ($f = $resultado->fetch_assoc()): ?>
                 <?php
-                $nombre = $f['nombre'];   //----para "¿Eliminar a ...?" y las etiquetas de los botones
+                $nombre = $f['nombre'];   //----usado en el diálogo de eliminar y en los aria-label
                 ?>
                 <tr>
-                    <!--data-search: el DUI se encuentra escrito con guion o sin guion-->
+                    <!--data-search: el DUI se encuentra con o sin guion-->
                     <td class="mono" data-label="DUI" data-search="<?= e($f['dui'] . ' ' . str_replace('-', '', $f['dui'] ?? '')) ?>"><?= texto_o_indefinido($f['dui']) ?></td>
                     <td class="fuerte" data-label="Nombre"><?= e($f['nombre']) ?></td>
                     <td data-label="Comunidad">

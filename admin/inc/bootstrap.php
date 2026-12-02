@@ -1,27 +1,27 @@
 <?php
 /*
  * BOOTSTRAP DEL PANEL /admin
- * Lo cargan todas las páginas del admin (directo o a través de auth.php).
- * Conecta a la base, inicia la sesión y define las funciones comunes del panel.
+ * Lo cargan todas las páginas del panel (directo o vía auth.php).
+ * Conexión a BD, sesión y helpers comunes.
  */
 
 require_once __DIR__ . '/../../conexion.php';
 require_once __DIR__ . '/../../inc/funciones.php';
 require_once __DIR__ . '/../../inc/iconos.php';
 
-//----Está en inc/funciones.php porque la consulta pública de arrendatarios también usa sesión.
+//----Definida en inc/funciones.php: la consulta pública también usa sesión.
 iniciar_sesion();
 
-//----SITE_URL (raíz del sitio) se define en inc/funciones.php
+//----SITE_URL se define en inc/funciones.php
 define('ADMIN_URL', SITE_URL . '/admin');
 
-//----URL pública del PDF de normativa. version() evita que el navegador muestre un PDF viejo de su caché.
+//----URL pública del PDF con cache busting (version())
 define('NORMATIVA_PDF_URL', SITE_URL . '/' . version('uploads/normativa-interna.pdf'));
 
 
 /* ---------------------------- NAVEGACIÓN ---------------------------- */
 
-//----Redirige a una página del admin y detiene el script.
+//----Redirect dentro del panel + exit
 function redirigir($ruta)
 {
     header('Location: ' . ADMIN_URL . '/' . ltrim($ruta, '/'));
@@ -31,12 +31,10 @@ function redirigir($ruta)
 
 /*
  * ------------------------- BASE DE DATOS -------------------------
- * Funciones genéricas que usan todos los módulos.
- * $tabla y los nombres de columna los escribe el programador, nunca vienen del formulario.
- * Los valores siempre van como "?" (consulta preparada).
+ * Helpers CRUD genéricos.
  */
 
-//----Devuelve la fila con ese id, o null si no existe.
+//----Fila por id, o null
 function buscar_registro($conexion, $tabla, $columnas, $id)
 {
     $stmt = $conexion->prepare("SELECT $columnas FROM $tabla WHERE id = ?");
@@ -45,19 +43,17 @@ function buscar_registro($conexion, $tabla, $columnas, $id)
 }
 
 /*
- * Crea o actualiza un registro.
- *   $datos = ['columna' => valor, ...]
- *   $id = 0 -> INSERT  |  $id > 0 -> UPDATE de ese registro
+ * INSERT o UPDATE según $id.
  */
 function guardar_registro($conexion, $tabla, array $datos, $id)
 {
-    //----Arma "col1 = ?, col2 = ?, ..." con las claves del arreglo
+    //----"col1 = ?, col2 = ?, ..." a partir de las claves del array
     $campos  = implode(', ', array_map(fn($columna) => "$columna = ?", array_keys($datos)));
     $valores = array_values($datos);
 
-    //----MySQL acepta "INSERT ... SET", así INSERT y UPDATE usan la misma lista de campos
+    //----INSERT ... SET (sintaxis MySQL): misma lista de campos que el UPDATE
     if ($id) {
-        $valores[] = $id;   //----para el "WHERE id = ?"
+        $valores[] = $id;   //----parámetro del WHERE
         $sql = "UPDATE $tabla SET $campos WHERE id = ?";
     } else {
         $sql = "INSERT INTO $tabla SET $campos";
@@ -66,7 +62,7 @@ function guardar_registro($conexion, $tabla, array $datos, $id)
     $conexion->prepare($sql)->execute($valores);
 }
 
-//----Elimina el registro. Devuelve true si se borró algo.
+//----DELETE por id. true si borró una fila.
 function eliminar_registro($conexion, $tabla, $id)
 {
     $stmt = $conexion->prepare("DELETE FROM $tabla WHERE id = ?");
@@ -75,12 +71,11 @@ function eliminar_registro($conexion, $tabla, $id)
 }
 
 /*
- * Todo lo que hace un eliminar.php: acepta solo POST con token CSRF,
- * borra el registro, deja el mensaje y vuelve al listado.
+ * Flujo completo de eliminar.php: solo POST + CSRF, DELETE, flash y redirect al listado.
  */
 function eliminar_y_volver($conexion, $tabla, $listado, $mensajeOk, $mensajeNoExiste)
 {
-    //----Si abren eliminar.php directo en el navegador (GET), no se borra nada
+    //----GET no borra nada (solo POST)
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         redirigir($listado);
     }
@@ -94,16 +89,14 @@ function eliminar_y_volver($conexion, $tabla, $listado, $mensajeOk, $mensajeNoEx
     redirigir($listado);
 }
 
-//----La protección CSRF (csrf_campo, csrf_verificar) está en inc/funciones.php.
+//----CSRF (csrf_campo, csrf_verificar): ver inc/funciones.php.
 
 
 /*
  * ------------------------- MENSAJES FLASH -------------------------
- * Mensaje que se guarda en la sesión antes de redirigir y se muestra
- * una sola vez en la página siguiente (el aviso verde/rojo).
  */
 
-//----flash('texto', 'tipo') lo guarda. flash() sin parámetros lo devuelve y lo borra.
+//----Setter: flash('texto', 'tipo'). Getter: flash() lo retorna y lo elimina.
 function flash($mensaje = null, $tipo = 'ok')
 {
     if ($mensaje !== null) {
@@ -118,14 +111,14 @@ function flash($mensaje = null, $tipo = 'ok')
 
 /* ------------------------- AYUDAS DE FORMULARIO ------------------------- */
 
-//----Quita espacios; si queda vacío devuelve null (se guarda NULL en la base).
+//----trim; '' -> null (se guarda NULL en BD)
 function vacio_a_null($valor)
 {
     $valor = trim($valor ?? '');
     return $valor === '' ? null : $valor;
 }
 
-//----true si la fecha es null o una fecha real con formato AAAA-MM-DD.
+//----true si es null o una fecha Y-m-d válida (rechaza 2024-02-30)
 function fecha_valida($fecha)
 {
     if ($fecha === null) return true;
@@ -133,7 +126,7 @@ function fecha_valida($fecha)
     return $d && $d->format('Y-m-d') === $fecha;
 }
 
-//----<select> con las opciones SI / NO; los textos visibles se pueden cambiar (ej. "Vigente").
+//----<select> SI/NO con etiquetas configurables (ej. "Vigente")
 function select_si_no($nombre, $valor, $textoSi = 'SI', $textoNo = 'NO')
 {
     $valor = si_no($valor);
@@ -144,7 +137,7 @@ function select_si_no($nombre, $valor, $textoSi = 'SI', $textoNo = 'NO')
     return $html . '</select>';
 }
 
-//----Primera letra del nombre en mayúscula (el círculo del usuario en el menú).
+//----Inicial del nombre (avatar del menú), multibyte-safe
 function inicial($nombre)
 {
     return mb_strtoupper(mb_substr(trim($nombre ?? ''), 0, 1));

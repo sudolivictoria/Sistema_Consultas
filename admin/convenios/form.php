@@ -1,19 +1,16 @@
 <?php
 /*
  * CONVENIOS - FORMULARIO (crear y editar)
- *   form.php       -> nuevo convenio  (al guardar: INSERT)
- *   form.php?id=5  -> editar el 5     (al guardar: UPDATE)
- * Pasos: 1) preparar los datos  2) si llegó POST, validar y guardar  3) mostrar el formulario.
  */
 require_once __DIR__ . '/../inc/auth.php';
 
-//----(int): el id siempre es un número, aunque escriban otra cosa en la URL
+//----Cast a int: descarta cualquier valor no numérico de la URL
 $id = (int) ($_GET['id'] ?? 0);
 $errores = [];
 
 /*
- * Sugiere la referencia de un convenio nuevo (ISTU01, ISTU02...).
- * Usa el número MÁS ALTO, no el último registrado, para no repetir.
+ * Sugiere la siguiente referencia (ISTU01, ISTU02...).
+ * Usa MAX(número), no el último insertado, para no repetir.
  */
 function siguiente_referencia($conexion)
 {
@@ -21,30 +18,29 @@ function siguiente_referencia($conexion)
         "SELECT MAX(CAST(SUBSTRING(referencia, 5) AS UNSIGNED)) FROM convenios WHERE referencia REGEXP '^ISTU[0-9]+$'"
     )->fetch_row()[0];
 
-    //----Sin convenios: $mayor es null -> 0 + 1 -> ISTU01
+    //----Tabla vacía: MAX = null -> ISTU01
     return sprintf('ISTU%02d', (int) $mayor + 1);
 }
 
-//----Valores iniciales: todos los campos definidos (evita avisos de "índice no definido" en el HTML)
+
 $conv = [
     'referencia' => $id ? '' : siguiente_referencia($conexion), 'institucion' => '', 'vigencia' => 'SI', 'descripcion' => '',
     'suscripcion' => '', 'plazo' => '', 'vencimiento' => '', 'comentario' => '',
     'exoneracion_desc' => '', 'promocion_desc' => '',
 ];
 
-//----Al editar: se cargan los datos actuales
+//----Edición: carga el registro
 if ($id) {
     $fila = buscar_registro($conexion, 'convenios', '*', $id);
 
-    //----No existe (ej. lo borraron en otra pestaña): vuelve al listado
+    //----Id inexistente vuelve al listado
     if (!$fila) {
         flash('El convenio no existe.', 'error');
         redirigir('convenios/index.php');
     }
     $conv = $fila;
 
-    //----Datos antiguos: si dice NO pero quedó texto guardado, no se muestra.
-    //----Si se mostrara, al guardar se volvería SI sin querer.
+    //----Datos legacy: flag NO con texto guardado. Se oculta el texto,
     if (si_no($conv['exoneracion']) === 'NO') $conv['exoneracion_desc'] = '';
     if (si_no($conv['promocion']) === 'NO')   $conv['promocion_desc'] = '';
 }
@@ -52,7 +48,7 @@ if ($id) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verificar();
 
-    //----Campos opcionales vacíos se guardan como NULL
+    //----Opcionales vacíos -> NULL
     $conv = [
         'referencia'       => trim($_POST['referencia'] ?? ''),
         'institucion'      => trim($_POST['institucion'] ?? ''),
@@ -66,46 +62,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'promocion_desc'   => vacio_a_null($_POST['promocion_desc'] ?? ''),
     ];
 
-    //----Casilla "Vencimiento indefinido" marcada = sin fecha.
-    //----(Una casilla sin marcar no se envía; por eso se usa isset.)
+    //----"Vencimiento indefinido" marcado = sin fecha.
+    //----isset: un checkbox sin marcar no se envía.
     if (isset($_POST['indefinido'])) {
         $conv['vencimiento'] = null;
     }
 
-    //----Exoneración y promoción: el SI / NO se calcula solo.
-    //----Con texto -> 'SI'. Vacío -> 'NO' (y el texto queda NULL).
+    //----Flags exoneracion/promocion derivados del texto:
+    //----con texto -> 'SI'; vacío -> 'NO' (y texto NULL).
     $conv['exoneracion'] = $conv['exoneracion_desc'] !== null ? 'SI' : 'NO';
     $conv['promocion']   = $conv['promocion_desc'] !== null ? 'SI' : 'NO';
 
-    //----El navegador ya valida required/maxlength, pero se puede saltar: PHP valida otra vez
+    //----Validación server-side: la del navegador (required/maxlength) se puede saltar
     if ($conv['referencia'] === '') $errores[] = 'La referencia es obligatoria.';
     if (mb_strlen($conv['referencia']) > 20) $errores[] = 'La referencia admite máximo 20 caracteres.';
     if ($conv['institucion'] === '') $errores[] = 'La institución es obligatoria.';
     if (!fecha_valida($conv['suscripcion'])) $errores[] = 'La fecha de suscripción no es válida.';
     if (!fecha_valida($conv['vencimiento'])) $errores[] = 'La fecha de vencimiento no es válida.';
 
-    //----Las claves de $conv son los nombres de las columnas: guardar_registro() arma el SQL con ellas
     if (!$errores) {
         try {
             guardar_registro($conexion, 'convenios', $conv, $id);
 
-            //----Redirigir después de guardar: si presionan F5 en el listado, no se guarda dos veces
+            //----no duplica el registro
             flash($id ? 'El convenio se actualizó correctamente.' : 'El convenio se creó correctamente.');
             redirigir('convenios/index.php');
         } catch (mysqli_sql_exception $ex) {
-            //----1062 = valor repetido en una columna UNIQUE (la referencia). Otros errores siguen su curso.
             if ($ex->getCode() !== 1062) throw $ex;
             $errores[] = 'Ya existe un convenio con la referencia ' . $conv['referencia'] . '.';
         }
     }
 }
 
-//----Página: listado de fondo + panel lateral con el formulario
+//----Render: listado de fondo + drawer con el formulario
 $titulo     = $id ? 'Editar convenio' : 'Nuevo convenio';
 $seccion    = 'convenios';
 $tituloForm = $titulo;
 
-//----Sin fecha de vencimiento = la casilla "indefinido" aparece marcada
+//----Sin vencimiento -> checkbox "indefinido" marcado
 $sinVencimiento = empty($conv['vencimiento']) || $conv['vencimiento'] === '0000-00-00';
 
 require __DIR__ . '/../inc/header.php';
@@ -113,7 +107,7 @@ require __DIR__ . '/listado.php';
 require __DIR__ . '/../inc/drawer_inicio.php';
 ?>
 
-<!--El name="..." de cada campo es la clave con la que llega en $_POST-->
+<!--name="..." = clave en $_POST-->
 <div class="dos-columnas">
     <div class="grupo">
         <label for="referencia">Referencia</label>
@@ -121,7 +115,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
     </div>
     <div class="grupo">
         <label for="vigencia">Estado</label>
-        <!--Se guarda SI / NO; en pantalla dice "Vigente" / "No vigente"-->
+        <!--Valor SI/NO; etiqueta "Vigente"/"No vigente"-->
         <?= select_si_no('vigencia', $conv['vigencia'], 'Vigente', 'No vigente') ?>
     </div>
 </div>
@@ -134,7 +128,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
 <div class="dos-columnas">
     <div class="grupo">
         <label for="suscripcion">Suscripción</label>
-        <!--type="date" envía la fecha como AAAA-MM-DD. '0000-00-00' (dato antiguo) se muestra vacío-->
+        <!--type="date" envía Y-m-d. '0000-00-00' (legacy) se muestra vacío-->
         <input id="suscripcion" name="suscripcion" type="date" class="entrada" value="<?= e($conv['suscripcion'] === '0000-00-00' ? '' : $conv['suscripcion']) ?>">
     </div>
     <div class="grupo">
@@ -143,7 +137,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
     </div>
 </div>
 
-<!--Al marcarla, admin.js desactiva y vacía la fecha de vencimiento-->
+<!--admin.js deshabilita y vacía la fecha al marcarla-->
 <label class="casilla">
     <input type="checkbox" id="indefinido" name="indefinido" value="1" <?= $sinVencimiento ? 'checked' : '' ?>>
     Vencimiento indefinido

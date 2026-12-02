@@ -1,6 +1,6 @@
 <?php
 /*
- * ARRENDATARIOS - página del listado (sin panel abierto).
+ * ARRENDATARIOS - listado (sin drawer).
  */
 require_once __DIR__ . '/../inc/auth.php';
 

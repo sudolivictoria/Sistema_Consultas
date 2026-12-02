@@ -1,15 +1,14 @@
 <?php
 /*
  * ARRENDATARIOS - SUBIR O REEMPLAZAR EL PDF DE NORMATIVA INTERNA
- * Se guarda siempre como uploads/normativa-interna.pdf (reemplaza al anterior).
+ * Destino fijo: uploads/normativa-interna.pdf (sobrescribe el anterior).
  */
 require_once __DIR__ . '/../inc/auth.php';
 
 $errores = [];
 $maxBytes = 10 * 1024 * 1024;   //----10 MB
 
-//----Si el archivo supera post_max_size (php.ini), PHP descarta todo el envío y $_POST llega vacío.
-//----Se revisa antes que el CSRF para mostrar "archivo muy grande" en vez de "Solicitud inválida".
+//----Si el envío supera post_max_size, PHP descarta el body y $_POST llega vacío.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
     $errores[] = 'El archivo es demasiado grande para el servidor (límite de php.ini: ' . ini_get('post_max_size') . ').';
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -20,14 +19,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int) ($_SERVER['C
     if (!$archivo || $archivo['error'] === UPLOAD_ERR_NO_FILE) {
         $errores[] = 'Seleccione un archivo PDF.';
     } elseif ($archivo['error'] === UPLOAD_ERR_INI_SIZE || $archivo['error'] === UPLOAD_ERR_FORM_SIZE) {
-        //----Supera upload_max_filesize de php.ini
+        //----Supera upload_max_filesize (php.ini)
         $errores[] = 'El archivo es demasiado grande para el servidor (límite de php.ini: ' . ini_get('upload_max_filesize') . ').';
     } elseif ($archivo['error'] !== UPLOAD_ERR_OK) {
         $errores[] = 'No se pudo subir el archivo. Intente de nuevo.';
     } elseif ($archivo['size'] > $maxBytes) {
         $errores[] = 'El PDF no puede pesar más de 10 MB.';
     } else {
-        //----Revisa el contenido real del archivo, no solo la extensión
+        //----Valida el MIME real (finfo), no la extensión
         $tipo = (new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name']);
         if ($tipo !== 'application/pdf') {
             $errores[] = 'El archivo debe ser un PDF.';
@@ -37,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int) ($_SERVER['C
     if (!$errores) {
         $carpeta = dirname(NORMATIVA_PDF_RUTA);
 
-        //----Paso a paso, para decir exactamente qué falló
+        //----Validación paso a paso para reportar el fallo exacto
         if (!is_dir($carpeta) && !@mkdir($carpeta, 0755, true)) {
             $errores[] = 'No se pudo crear la carpeta uploads/. Créela a mano en la raíz del proyecto.';
         } elseif (!is_writable($carpeta)) {
@@ -46,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int) ($_SERVER['C
             flash('La normativa interna se actualizó correctamente.');
             redirigir('arrendatarios/index.php');
         } else {
-            //----El motivo real (error_get_last) queda en el registro de errores de PHP
+            //----Causa real (error_get_last) al log de PHP
             error_log('Normativa interna: no se pudo mover el PDF a ' . NORMATIVA_PDF_RUTA . ' - ' . (error_get_last()['message'] ?? 'sin detalle'));
             $errores[] = 'No se pudo guardar el archivo en el servidor. El detalle quedó en el registro de errores de PHP.';
         }
@@ -71,7 +70,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
     </p>
 <?php endif; ?>
 
-<!--El input de archivo está oculto; lo que se ve es su <label> (admin.js permite arrastrar el archivo)-->
+<!--Input file oculto; la UI es su <label> (admin.js agrega drag & drop)-->
 <div class="grupo">
     <span class="grupo-titulo">Archivo PDF</span>
     <input id="pdf" name="pdf" type="file" accept="application/pdf" required class="solo-lectores archivo-input">

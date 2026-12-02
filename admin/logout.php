@@ -1,10 +1,10 @@
 <?php
 /*
- * CERRAR SESIÓN: borra la sesión y vuelve al login.
+ * LOGOUT: destruye la sesión y redirige al login.
  */
 require_once __DIR__ . '/inc/bootstrap.php';
 
-$_SESSION = [];      //----borra los datos (usuario, token...)
-session_destroy();   //----elimina la sesión del servidor
+$_SESSION = [];      //----limpia los datos en memoria
+session_destroy();   //----elimina la sesión en el servidor
 
 redirigir('index.php');

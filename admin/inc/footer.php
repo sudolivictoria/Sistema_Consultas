@@ -1,12 +1,9 @@
 <?php
 /*
- * PIE DEL PANEL: cierra lo que abrió header.php y agrega:
- *   - el aviso (toast) con el mensaje flash, si hay uno
- *   - la ventana "¿Eliminar este registro?" (la controla js/admin.js)
- *   - los scripts
+ * PIE DEL PANEL
  */
 
-//----Título del aviso según el tipo de mensaje flash
+//----Título del toast según el tipo de flash
 $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado', 'error' => 'Atención'];
 ?>
             </main>
@@ -14,7 +11,7 @@ $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado
     </div>
 
     <?php if ($f = flash()): ?>
-        <!--role="status": los lectores de pantalla leen el mensaje al aparecer-->
+        <!--role="status": los lectores de pantalla lo anuncian al aparecer-->
         <div id="toast" class="toast toast-<?= e($f[1]) ?>" role="status" aria-live="polite">
             <span class="toast-icono"><?= icono($f[1] === 'ok' ? 'check' : ($f[1] === 'error' ? 'alerta' : 'eliminar'), 18, 2.6) ?></span>
             <div class="toast-texto">
@@ -25,7 +22,7 @@ $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado
         </div>
     <?php endif; ?>
 
-    <!--Confirmación de eliminar: una sola para todo el panel; admin.js le pone el texto-->
+    <!--Diálogo único para todo el panel; admin.js inyecta el texto-->
     <dialog id="dialogoEliminar" class="dialogo-confirmar" aria-labelledby="tituloEliminar">
         <div class="confirmar-icono"><?= icono('eliminar', 22) ?></div>
         <div>
@@ -38,7 +35,7 @@ $titulosToast = ['ok' => 'Cambios guardados', 'eliminado' => 'Registro eliminado
         </div>
     </dialog>
 
-    <!--jQuery, DataTables, configuración común de tablas y el JS del panel-->
+    <!--jQuery, DataTables, tabla.js y admin.js-->
     <?= scripts_tablas(SITE_URL . '/', 'admin.js') ?>
 </body>
 

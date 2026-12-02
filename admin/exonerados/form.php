@@ -1,8 +1,8 @@
 <?php
 /*
  * EXONERADOS - FORMULARIO (crear y editar)
- *   form.php       -> nuevo registro
- *   form.php?id=5  -> editar el registro 5
+ *   form.php       -> nuevo (INSERT)
+ *   form.php?id=5  -> editar (UPDATE)
  */
 require_once __DIR__ . '/../inc/auth.php';
 
@@ -28,16 +28,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'comunidad' => vacio_a_null($_POST['comunidad'] ?? ''),
     ];
 
-    //----Solo el nombre es obligatorio; DUI y comunidad vacíos se muestran como "Indefinido"
+    //----Solo nombre es obligatorio; DUI y comunidad vacíos -> "Indefinido"
     if ($exo['nombre'] === '') $errores[] = 'El nombre es obligatorio.';
 
 
-    //----DUI: 9 dígitos, con o sin guion antes del último
+    //----DUI: 9 dígitos, guion opcional antes del verificador
     if ($exo['dui'] !== null && !preg_match('/^\d{8}-?\d$/', $exo['dui'])) {
         $errores[] = 'El DUI debe tener el formato 00000000-0.';
     } elseif ($exo['dui'] !== null) {
-        //----Siempre se guarda con guion (123456789 -> 12345678-9).
-        //----Si no, la base aceptaría el mismo DUI dos veces escrito de forma distinta.
+        //----Normaliza con guion (123456789 -> 12345678-9):
+        //----así el UNIQUE detecta el mismo DUI escrito de dos formas.
         $digitos    = str_replace('-', '', $exo['dui']);
         $exo['dui'] = substr($digitos, 0, 8) . '-' . substr($digitos, 8);
     }
@@ -48,17 +48,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($id ? 'El registro se actualizó correctamente.' : 'El registro se creó correctamente.');
             redirigir('exonerados/index.php');
         } catch (mysqli_sql_exception $ex) {
-            //----1062 = valor repetido en una columna UNIQUE (el DUI). Otros errores siguen su curso.
+            //----1062 = duplicado en columna UNIQUE (DUI). Otros errores se relanzan.
             if ($ex->getCode() !== 1062) throw $ex;
             $errores[] = 'Ya existe un registro con ese DUI.';
         }
     }
 }
 
-//----Comunidades ya registradas, para sugerirlas al escribir
+//----Comunidades existentes para el <datalist>
 $comunidades = $conexion->query("SELECT DISTINCT comunidad FROM exonerados_apulo WHERE comunidad <> '' ORDER BY comunidad")->fetch_all();
 
-//----Página: listado de fondo + panel lateral con el formulario
+//----Render: listado de fondo + drawer con el formulario
 $titulo     = $id ? 'Editar exonerado' : 'Nuevo exonerado';
 $seccion    = 'exonerados';
 $tituloForm = $titulo;
@@ -81,7 +81,7 @@ require __DIR__ . '/../inc/drawer_inicio.php';
 
 <div class="grupo">
     <label for="comunidad">Comunidad <span class="opcional">(opcional)</span></label>
-    <!--list + datalist: sugiere las comunidades existentes, pero se puede escribir una nueva-->
+    <!--datalist: sugiere comunidades existentes y permite escribir una nueva-->
     <input id="comunidad" name="comunidad" type="text" maxlength="255" list="lista-comunidades" placeholder="Seleccione o escriba una comunidad" class="entrada" value="<?= e($exo['comunidad']) ?>">
     <datalist id="lista-comunidades">
         <?php foreach ($comunidades as [$comunidad]): ?>

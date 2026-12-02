@@ -1,16 +1,16 @@
 <?php
 /*
  * ARRENDATARIOS - LISTADO
- * Tabla de arrendatarios y bloque de normativa. Lo incluyen index.php, form.php y normativa.php.
+ * Tabla + bloque de normativa. Lo incluyen index.php, form.php y normativa.php.
  */
 
-//----Si alguien abre este archivo directo (sin pasar por auth.php), se le manda al index
+//----Acceso directo al archivo (sin auth.php): redirect al index
 if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     header('Location: index.php');
     exit;
 }
 
-//----LEFT JOIN: un arrendatario sin parque igual aparece (con "Sin parque")
+//----LEFT JOIN: incluye arrendatarios sin parque ("Sin parque")
 $resultado = $conexion->query(
     "SELECT a.id, a.nombre_arrendatario, p.nombre AS parque, a.local_comercial, a.venta_autorizada, a.canon
      FROM arrendatarios a
@@ -19,7 +19,7 @@ $resultado = $conexion->query(
 );
 
 $totalClausulas = $conexion->query("SELECT COUNT(*) FROM clausulas")->fetch_row()[0];
-$hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //----ruta definida en inc/funciones.php
+$hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //----ruta en inc/funciones.php
 ?>
 
 <div class="pagina-cabecera">
@@ -31,7 +31,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //----ruta definida en inc/funcione
     <a href="form.php" class="btn btn-oscuro"><?= icono('mas', 18, 2.4) ?> Nuevo arrendatario</a>
 </div>
 
-<!--NORMATIVA: la misma para todos los parques en la consulta pública-->
+<!--NORMATIVA: común a todos los parques en la consulta pública-->
 <section class="normativa">
     <div class="normativa-encabezado">
         <h2>Normativa</h2>
@@ -85,7 +85,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //----ruta definida en inc/funcione
         <tbody>
             <?php while ($f = $resultado->fetch_assoc()): ?>
                 <?php
-                $nombre = $f['nombre_arrendatario'];   //----para "¿Eliminar a ...?" y las etiquetas de los botones
+                $nombre = $f['nombre_arrendatario'];   //----usado en el diálogo de eliminar
                 ?>
                 <tr>
                     <td class="fuerte" data-label="Arrendatario"><?= e($f['nombre_arrendatario']) ?></td>
@@ -93,16 +93,16 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);   //----ruta definida en inc/funcione
                         <?php if ($f['parque'] !== null): ?>
                             <span class="pastilla"><?= e($f['parque']) ?></span>
                         <?php else: ?>
-                            <!--Sin parque nadie lo ve en la consulta pública: se avisa en rojo-->
+                            <!--Sin parque = invisible en la consulta pública: se marca en rojo-->
                             <span class="estado estado-vencido">Sin parque</span>
                         <?php endif; ?>
                     </td>
-                    <!--texto_o_indefinido(): vacío o NULL se muestra como "Indefinido"-->
+                    <!--Vacío/NULL -> "Indefinido"-->
                     <td data-label="Local"><?= texto_o_indefinido($f['local_comercial']) ?></td>
-                    <!--data-order: ordena por el número; sin canon = -1-->
+                    <!--data-order: ordena por valor numérico; sin canon = -1-->
                     <td data-label="Canon" class="numeros" data-order="<?= $f['canon'] ?? -1 ?>"><?= canon_o_indefinido($f['canon']) ?></td>
                     <td data-label="Venta">
-                        <!--Primeras 6 etiquetas y un botón "+N más"-->
+                        <!--Máx. 6 chips + botón "+N más"-->
                         <?= chips_venta($f['venta_autorizada']) ?>
                     </td>
                     <td class="acciones" data-label="Acciones">

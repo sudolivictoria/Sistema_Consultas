@@ -1,6 +1,6 @@
 <?php
 /*
- * PARQUES - página del listado (sin panel abierto).
+ * PARQUES - listado (sin drawer).
  */
 require_once __DIR__ . '/../inc/auth.php';
 

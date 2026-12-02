@@ -1,5 +1,5 @@
 /*
- * CONSULTA PÚBLICA DE CONVENIOS: tabla, filtros y ventana de detalle.
+ * CONSULTA PÚBLICA DE CONVENIOS: tabla, filtros y modal de detalle.
  */
 $(function () {
   // ---------------------------------------------------------------------------
@@ -28,16 +28,16 @@ $(function () {
   $(".tab").on("click", function () {
     const boton = $(this);
 
-    //----marca el botón activo
+    //----estado activo del botón
     $(".tab").removeClass("activa").attr("aria-pressed", "false");
     boton.addClass("activa").attr("aria-pressed", "true");
 
-    //----quita los filtros anteriores (columna 2 = estado, 6 = exoneración, 7 = promoción)
+    //----limpia filtros previos (col 2 = estado, 6 = exoneración, 7 = promoción)
     tabla.column(2).search("");
     tabla.column(6).search("");
     tabla.column(7).search("");
 
-    //----aplica el del botón. ^...$ = valor exacto ("SI" no debe coincidir con otra cosa)
+    //----aplica el filtro del botón. Regex ^...$ = valor exacto
     if (boton.data("tipo") === "vigencia") {
       tabla.column(2).search("^" + boton.data("val") + "$", true, false);
     } else if (boton.data("tipo") === "exprom") {
@@ -51,7 +51,7 @@ $(function () {
   // ---------------------------------------------------------------------------
   const modal = document.getElementById("modalDetalle");
 
-  //----si la página se recargó con una ventana abierta, se vuelve a abrir (localStorage la recuerda)
+  //----recarga con el modal abierto: se reabre (ref guardada en localStorage)
   const refGuardada = localStorage.getItem("modalDetalleRef");
   if (refGuardada) {
     //----busca en TODAS las filas, no solo en la página visible
@@ -63,14 +63,14 @@ $(function () {
     if (boton.length) mostrarDetalle(boton.data("convenio"));
   }
 
-  //----botón "Ver": los datos vienen en data-convenio (JSON armado en PHP)
+  //----"Ver": datos en data-convenio (JSON generado en PHP)
   $(document).on("click", ".btn-detalle", function () {
     const datos = $(this).data("convenio");
     localStorage.setItem("modalDetalleRef", datos.ref);
     mostrarDetalle(datos);
   });
 
-  //----cerrar: botones o clic en el fondo oscuro
+  //----cerrar: botones o clic en el backdrop
   $(".btn-cerrar-modal").on("click", function () {
     modal.close();
   });
@@ -81,7 +81,7 @@ $(function () {
     localStorage.removeItem("modalDetalleRef");
   });
 
-  //----llena la ventana con los datos del convenio y la abre
+  //----llena el modal con los datos del convenio y lo abre
   function mostrarDetalle(d) {
     $("#m-ref").text(d.ref);
     $("#m-inst").text(d.inst);
@@ -106,14 +106,14 @@ $(function () {
   }
 
   //----muestra la sección si tiene texto; si no, la oculta.
-  //----.text() y no .html(): si el texto trae etiquetas (<script>...), se ven como texto y no se ejecutan
+  //----.text() y no .html(): el contenido se trata como texto plano (previene XSS)
   function mostrarSeccion(idSeccion, idTexto, texto) {
     const hayTexto = texto && String(texto).trim() !== "";
     if (hayTexto) $(idTexto).text(texto);
     $(idSeccion).toggle(Boolean(hayTexto));
   }
 
-  //----alterna azul y verde en los círculos de las secciones visibles
+  //----alterna azul/verde en los círculos de las secciones visibles
   function alternarColores() {
     $(".detalle-seccion")
       .filter(function () {

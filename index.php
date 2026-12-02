@@ -1,6 +1,6 @@
 <?php
 /*
- * PÁGINA DE INICIO: tarjetas de acceso a cada consulta pública.
+ * INICIO: tarjetas de acceso a cada consulta pública.
  */
 require __DIR__ . '/inc/iconos.php';
 require __DIR__ . '/inc/funciones.php';
@@ -14,7 +14,7 @@ require __DIR__ . '/inc/head.php';
 <body class="fondo-cuadricula">
     <?php require __DIR__ . '/inc/preloader.php'; ?>
 
-    <!--Enlace al panel de administración-->
+    <!--Acceso al panel de administración-->
     <a href="admin/" class="enlace-admin"><?= icono('candado', 15) ?> Administración</a>
     <div class="barra-acento-gruesa"></div>
 

@@ -1,6 +1,5 @@
 /*
- * PRELOADER: oculta la pantalla de "Cargando…" cuando la página terminó de cargar todo
- * (imágenes, estilos y scripts). Después de la animación (0.4 s) la quita del todo.
+ * PRELOADER: oculta el overlay en el evento load (imágenes, CSS y scripts cargados).
  */
 window.addEventListener("load", function () {
   const preloader = document.getElementById("preloader");

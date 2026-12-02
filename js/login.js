@@ -1,5 +1,5 @@
 /*
- * LOGIN: botón del ojo para mostrar u ocultar la contraseña.
+ * LOGIN: toggle mostrar/ocultar contraseña.
  */
 const botonVer = document.getElementById("verClave");
 const campoClave = document.getElementById("clave");

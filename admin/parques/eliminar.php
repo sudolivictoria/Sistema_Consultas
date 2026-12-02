@@ -1,8 +1,6 @@
 <?php
 /*
  * PARQUES - ELIMINAR
- * Un parque con arrendatarios no se puede eliminar (la llave foránea de la base lo impide).
- * Se revisa antes para dar un mensaje claro en vez de un error.
  */
 require_once __DIR__ . '/../inc/auth.php';
 

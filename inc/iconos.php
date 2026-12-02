@@ -1,9 +1,9 @@
 <?php
 /*
  * ÍCONOS SVG
- * Uso: icono('mas', 18, 2.4)  -> nombre, tamaño en px, grosor del trazo
- * Toman el color del texto que los rodea (stroke="currentColor").
- * Para agregar uno: una línea más en $trazos con el contenido del SVG (viewBox 0 0 24 24).
+ * Uso: icono('mas', 18, 2.4)  -> nombre, tamaño (px), grosor del trazo
+ * stroke="currentColor": heredan el color del texto.
+ * Agregar uno: nueva entrada en $trazos con el contenido del SVG (viewBox 0 0 24 24).
  */
 
 function icono($nombre, $tam = 18, $grosor = 2)

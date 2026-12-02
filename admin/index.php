@@ -1,18 +1,19 @@
 <?php
 /*
  * LOGIN DEL PANEL
- *   GET  -> muestra el formulario
- *   POST -> revisa usuario y contraseña
- * Usa bootstrap.php y NO auth.php (aquí todavía no hay sesión iniciada).
+ *   GET  -> formulario
+ *   POST -> autenticación con rate limit por IP
+ * Usa bootstrap.php y no auth.php: aquí aún no hay sesión.
  */
 require_once __DIR__ . '/inc/bootstrap.php';
+require_once __DIR__ . '/../inc/acceso_parque.php';   //----INTENTOS_MAXIMOS, MINUTOS_BLOQUEO
 
-//----Después del login se va a la última sección visitada (cookie que guarda header.php) o a convenios.
-//----in_array: solo se aceptan secciones conocidas, nunca lo que traiga la cookie tal cual.
+//----Redirección post-login: última sección (cookie de header.php) o convenios.
+//----Whitelist: nunca se usa el valor de la cookie sin validar.
 $ultima  = $_COOKIE['ultima_seccion'] ?? '';
 $destino = in_array($ultima, ['arrendatarios', 'parques', 'convenios', 'exonerados'], true) ? $ultima : 'convenios';
 
-//----Si ya inició sesión, no tiene sentido mostrar el login
+//----Sesión activa: salta el login
 if (!empty($_SESSION['usuario_id'])) {
     redirigir("$destino/index.php");
 }
@@ -24,25 +25,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $usuario = trim($_POST['usuario'] ?? '');
     $clave   = $_POST['clave'] ?? '';
+    $ip      = $_SERVER['REMOTE_ADDR'] ?? '';
 
-    //----Consulta preparada: lo que escribió la persona nunca va pegado dentro del SQL
+    //----Rate limit por IP (comparte intentos_parque con la clave de parques).
+    //----Purga intentos fuera de la ventana y cuenta los vigentes.
+    $conexion->query("DELETE FROM intentos_parque WHERE fecha < NOW() - INTERVAL " . MINUTOS_BLOQUEO . " MINUTE");
+    $stmt = $conexion->prepare("SELECT COUNT(*) FROM intentos_parque WHERE ip = ?");
+    $stmt->execute([$ip]);
+    $bloqueada = $stmt->get_result()->fetch_row()[0] >= INTENTOS_MAXIMOS;
+
+    //----Prepared statement: evita SQL injection
     $stmt = $conexion->prepare("SELECT id, nombre, password FROM usuarios WHERE usuario = ?");
     $stmt->bind_param('s', $usuario);
     $stmt->execute();
     $fila = $stmt->get_result()->fetch_assoc();
 
-    //----password_verify compara la contraseña escrita con el hash guardado
-    if ($fila && password_verify($clave, $fila['password'])) {
-        //----Nuevo id de sesión al entrar (evita que alguien reutilice uno anterior)
+    if (!$bloqueada && $fila && password_verify($clave, $fila['password'])) {
+        //----Login OK: limpia intentos y regenera el id (previene session fixation)
+        $conexion->prepare("DELETE FROM intentos_parque WHERE ip = ?")->execute([$ip]);
         session_regenerate_id(true);
 
-        //----Desde aquí, auth.php reconoce que la persona inició sesión
+        //----usuario_id es lo que valida auth.php
         $_SESSION['usuario_id']     = $fila['id'];
         $_SESSION['usuario_nombre'] = $fila['nombre'];
         redirigir("$destino/index.php");
     }
-    //----Mismo mensaje si falla el usuario o la contraseña: así no se revela cuál existe
-    $error = 'Usuario o contraseña incorrectos.';
+
+    //----Login fallido: registra el intento.
+    //----Mensaje genérico: no revela si el usuario existe (user enumeration).
+    if ($bloqueada) {
+        $error = 'Demasiados intentos fallidos. Espere ' . MINUTOS_BLOQUEO . ' minutos e intente de nuevo.';
+    } else {
+        $conexion->prepare("INSERT INTO intentos_parque (ip, fecha) VALUES (?, NOW())")->execute([$ip]);
+        $error = 'Usuario o contraseña incorrectos.';
+    }
 }
 
 $titulo = 'Iniciar sesión - Panel ISTU';

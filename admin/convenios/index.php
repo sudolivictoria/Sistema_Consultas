@@ -1,6 +1,6 @@
 <?php
 /*
- * CONVENIOS - página del listado (sin panel abierto).
+ * CONVENIOS - listado (sin drawer).
  */
 require_once __DIR__ . '/../inc/auth.php';
 

@@ -1,17 +1,14 @@
 # ============================================================================
 # PÁGINAS DE ERROR PERSONALIZADAS
 # ============================================================================
-# mod_rewrite revisa cada dirección pedida y, si cumple una regla, muestra otro
-# archivo (sin cambiar la dirección en el navegador).
-# Las rutas son relativas a esta carpeta: funciona igual en la raíz del
-# servidor o dentro de una subcarpeta.
+# mod_rewrite: si la URL cumple una regla, sirve otro archivo (rewrite interno: la URL del navegador no cambia).
+# Rutas relativas a esta carpeta: funciona en la raíz del servidor o en una subcarpeta.
 RewriteEngine On
 
-# Las carpetas internas (inc/ y admin/inc/) responden como si no existieran.
-# 404 y no 403: así nadie confirma que esas carpetas existen.
+# Carpetas internas (inc/ y admin/inc/): 404 y no 403, así no se revela que existen.
 RewriteRule ^(admin/)?inc(/|$) 404.php [L]
 
-# Si no es un archivo (-f) ni una carpeta (-d) que exista -> 404.php
+# Ni archivo (-f) ni carpeta (-d) existente -> 404.php
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ 404.php [L]

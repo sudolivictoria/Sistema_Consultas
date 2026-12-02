@@ -1,12 +1,10 @@
 <?php
 /*
  * ENCABEZADO DEL PANEL: <head>, menú lateral y apertura del contenido.
- * Antes de incluirlo, la página define $titulo y $seccion (qué opción del menú se marca).
- * footer.php cierra lo que se abre aquí.
  */
 $seccion ??= '';
 
-//----Opciones del menú: clave => [texto, ruta, ícono]
+//----Menú: clave => [texto, ruta, ícono]
 $menu = [
     'arrendatarios' => ['Arrendatarios', 'arrendatarios/index.php', 'tienda'],
     'convenios'     => ['Convenios', 'convenios/index.php', 'documento'],
@@ -14,8 +12,7 @@ $menu = [
     'parques'       => ['Parques', 'parques/index.php', 'parque'],
 ];
 
-//----Recuerda la última sección visitada (cookie de 1 año) para volver a ella al iniciar sesión.
-//----Es cookie y no sesión porque la sesión se borra al salir. Debe ir antes de cualquier HTML.
+//----cookies
 if (isset($menu[$seccion])) {
     setcookie('ultima_seccion', $seccion, ['expires' => time() + 31536000, 'path' => ADMIN_URL, 'httponly' => true, 'samesite' => 'Lax']);
 }
@@ -49,7 +46,7 @@ require __DIR__ . '/../../inc/head.php';
                 foreach ($menu as $clave => [$texto, $ruta, $icono]):
                     $activa = $seccion === $clave;
                 ?>
-                    <!--aria-current="page": indica a los lectores de pantalla la página actual-->
+                    <!--aria-current="page": accesibilidad (lectores de pantalla)-->
                     <a href="<?= ADMIN_URL . '/' . $ruta ?>" class="nav-item<?= $activa ? ' activo' : '' ?>" <?= $activa ? 'aria-current="page"' : '' ?>>
                         <?= icono($icono) ?><?= $texto ?>
                     </a>

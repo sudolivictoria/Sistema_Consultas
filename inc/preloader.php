@@ -1,7 +1,7 @@
 <?php
 /*
- * PRELOADER: pantalla de "Cargando…" mientras carga la página.
- * js/preloader.js la oculta cuando la página terminó de cargar.
+ * PRELOADER: overlay de "Cargando…".
+ * js/preloader.js lo oculta en el evento load.
  */
 ?>
 <div id="preloader" class="preloader" role="status" aria-live="polite">

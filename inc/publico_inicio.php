@@ -1,8 +1,8 @@
 <?php
 /*
- * PARTE DE ARRIBA DE LAS CONSULTAS PÚBLICAS (views/*.php)
- * Conecta a la base, carga las funciones y dibuja el encabezado.
- * publico_fin.php cierra lo que se abre aquí.
+ * LAYOUT PÚBLICO - apertura (views/*.php)
+ * Conexión a BD, funciones y encabezado.
+ * publico_fin.php cierra lo que abre este archivo.
  */
 require_once __DIR__ . '/../conexion.php';
 require_once __DIR__ . '/funciones.php';
@@ -10,7 +10,7 @@ require_once __DIR__ . '/iconos.php';
 
 $titulo = ($titulo ?? 'Consultas') . ' - ISTU';
 $raiz   = '../';
-//----$hojasExtra: estilos que solo necesita esa página (ej. arrendatarios agrega 'formularios')
+//----$hojasExtra: CSS adicional de la página (ej. 'formularios' en arrendatarios)
 $hojas  = array_merge(['base', 'paginas', 'tablas', 'modales', 'preloader'], $hojasExtra ?? []);
 require __DIR__ . '/head.php';
 ?>

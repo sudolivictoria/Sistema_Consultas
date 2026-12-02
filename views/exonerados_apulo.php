@@ -1,12 +1,12 @@
 <?php
 /*
  * CONSULTA PÚBLICA DE EXONERADOS (Apulo)
- * Tabla con buscador por nombre o DUI. El buscador lo maneja js/exonerados_apulo.js.
+ * Tabla con búsqueda por nombre o DUI (js/exonerados_apulo.js).
  */
 $titulo = 'Consulta de exonerados';
 require __DIR__ . '/../inc/publico_inicio.php';
 
-//----COLLATE unicode_ci: orden alfabético que respeta tildes y la ñ
+//----COLLATE unicode_ci: orden alfabético correcto con tildes y ñ
 $exonerados = $conexion->query(
     "SELECT dui, nombre, comunidad FROM exonerados_apulo ORDER BY nombre COLLATE utf8mb4_unicode_ci"
 )->fetch_all(MYSQLI_ASSOC);
@@ -44,7 +44,7 @@ $exonerados = $conexion->query(
         <tbody>
             <?php foreach ($exonerados as $x): ?>
                 <tr>
-                    <!--data-search: el DUI se encuentra escrito con guion o sin guion-->
+                    <!--data-search: el DUI se encuentra con o sin guion-->
                     <td data-label="DUI" class="mono" data-search="<?= e($x['dui'] . ' ' . str_replace('-', '', $x['dui'] ?? '')) ?>"><?= texto_o_indefinido($x['dui']) ?></td>
                     <td data-label="Nombre" class="fuerte"><?= e($x['nombre']) ?></td>
                     <td data-label="Comunidad">

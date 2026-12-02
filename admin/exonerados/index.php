@@ -1,6 +1,6 @@
 <?php
 /*
- * EXONERADOS - página del listado (sin panel abierto).
+ * EXONERADOS - listado (sin drawer).
  */
 require_once __DIR__ . '/../inc/auth.php';
 

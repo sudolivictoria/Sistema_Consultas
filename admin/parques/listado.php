@@ -1,18 +1,17 @@
 <?php
 /*
  * PARQUES - LISTADO
- * Accesos de gerencia (arriba) y tabla de parques. Lo incluyen index.php, form.php y gerencia.php.
+ * Accesos de gerencia + tabla de parques. Lo incluyen index.php, form.php y gerencia.php.
  */
 
-//----Si alguien abre este archivo directo (sin pasar por auth.php), se le manda al index
+//----Acceso directo al archivo (sin auth.php): redirect al index
 if (basename($_SERVER['SCRIPT_FILENAME']) === basename(__FILE__)) {
     header('Location: index.php');
     exit;
 }
 require_once __DIR__ . '/../../inc/acceso_parque.php';   //----TIPOS_PARQUE
 
-//----Cada parque con su tipo, cuántos arrendatarios tiene y si tiene clave.
-//----La clave en sí no se trae: es un hash; solo interesa si existe.
+//----Parques con tipo, total de arrendatarios y si tienen clave.
 $resultado = $conexion->query(
     "SELECT p.id, p.nombre, p.tipo, p.clave IS NOT NULL AS tiene_clave, COUNT(a.id) AS total
      FROM parques p
@@ -21,7 +20,7 @@ $resultado = $conexion->query(
      ORDER BY p.nombre"
 );
 
-//----Las 3 gerencias y cuántos parques ve cada una (global = todos; las demás = los de su tipo)
+//----Gerencias y cuántos parques cubre cada una (global = todos; resto = por tipo)
 $gerencias = $conexion->query(
     "SELECT g.id, g.nombre, g.alcance, g.clave IS NOT NULL AS tiene_clave,
             (SELECT COUNT(*) FROM parques p WHERE g.alcance = 'global' OR p.tipo = g.alcance) AS total_parques
@@ -29,7 +28,7 @@ $gerencias = $conexion->query(
      ORDER BY g.id"
 )->fetch_all(MYSQLI_ASSOC);
 
-//----Parques sin tipo: solo los ve el acceso Global (se avisa abajo)
+//----Parques sin tipo: solo los cubre Global (se muestra aviso)
 $sinTipo = $conexion->query("SELECT COUNT(*) FROM parques WHERE tipo IS NULL")->fetch_row()[0];
 ?>
 
@@ -42,7 +41,7 @@ $sinTipo = $conexion->query("SELECT COUNT(*) FROM parques WHERE tipo IS NULL")->
     <a href="form.php" class="btn btn-oscuro"><?= icono('mas', 18, 2.4) ?> Nuevo parque</a>
 </div>
 
-<!--ACCESOS DE GERENCIA: una clave que ve varios parques en la consulta pública-->
+<!--ACCESOS DE GERENCIA: una clave que cubre varios parques-->
 <section class="normativa">
     <div class="normativa-encabezado">
         <h2>Accesos Globales</h2>
@@ -103,7 +102,7 @@ $sinTipo = $conexion->query("SELECT COUNT(*) FROM parques WHERE tipo IS NULL")->
                     </td>
                     <td class="numeros" data-label="Arrendatarios"><?= $f['total'] ?></td>
                     <td data-label="Clave">
-                        <!--Sin clave, nadie puede ver los arrendatarios de ese parque en la consulta pública-->
+                        <!--Sin clave = nadie puede consultar los arrendatarios de ese parque-->
                         <?php if ($f['tiene_clave']): ?>
                             <span class="estado estado-vigente">Asignada</span>
                         <?php else: ?>

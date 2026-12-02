@@ -1,13 +1,13 @@
 <?php
 /*
- * <HEAD> COMÚN de todas las páginas (inicio, consultas, login y panel).
- * Antes de incluirlo, la página define:
- *   $titulo -> texto de la pestaña
- *   $raiz   -> ruta a la raíz del sitio desde esa página ('', '../' o SITE_URL . '/')
- *   $hojas  -> hojas de css/ que necesita, sin .css
+ * <HEAD> COMÚN (inicio, consultas, login y panel).
+ * Variables requeridas:
+ *   $titulo -> <title>
+ *   $raiz   -> ruta a la raíz del sitio ('', '../' o SITE_URL . '/')
+ *   $hojas  -> hojas de css/ sin extensión
  */
 
-//----Indica al editor (VS Code) de qué tipo son estas variables
+//----Type hints para el IDE (Intelephense)
 /** @var string $titulo */
 /** @var string $raiz */
 /** @var string[] $hojas */
