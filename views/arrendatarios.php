@@ -211,8 +211,8 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
                     <th scope="col" class="col-parque">Parque</th>
                 <?php endif; ?>
                 <th scope="col" class="col-local">Local comercial</th>
-                <th scope="col" class="col-canon">Canon</th>
-                <!--no-ordenar: columna sin ordenamiento-->
+                <!--Canon oculto mientras se cargan los datos-->
+                <!--<th scope="col" class="col-canon">Canon</th>-->
                 <th scope="col" class="no-ordenar">Venta autorizada</th>
             </tr>
         </thead>
@@ -230,7 +230,7 @@ $hayPdf = file_exists(NORMATIVA_PDF_RUTA);
                         <span class="con-icono"><?= icono('local', 16) ?><?= texto_o_indefinido($a['local_comercial']) ?></span>
                     </td>
                     <!--data-order: ordena por valor numérico, no por "$1,250.00" (sin canon = -1)-->
-                    <td data-label="Canon" class="arriba numeros" data-order="<?= $a['canon'] ?? -1 ?>"><?= canon_o_indefinido($a['canon']) ?></td>
+                    <!--<td data-label="Canon" class="arriba numeros" data-order="<?= $a['canon'] ?? -1 ?>"><?= canon_o_indefinido($a['canon']) ?></td>-->
                     <td data-label="Venta" class="arriba">
                         <!--Máx. 6 chips + botón "+N más"-->
                         <?= chips_venta($a['venta_autorizada']) ?>
