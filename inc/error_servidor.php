@@ -41,7 +41,7 @@ function pagina_error_servidor($codigo, $titulo, $mensaje)
             background-color: #F3F8F6;
             background-image: linear-gradient(#E2ECE7 1px, transparent 1px), linear-gradient(90deg, #E2ECE7 1px, transparent 1px);
             background-size: 32px 32px;
-            border-top: 6px solid #0F6B4F;
+            border-top: 6px solid #01635A;
         }
         .caja {
             max-width: 440px;
@@ -82,14 +82,14 @@ function pagina_error_servidor($codigo, $titulo, $mensaje)
             padding: 0 22px;
             border: 0;
             border-radius: 10px;
-            background: #0F6B4F;
+            background: #01635A;
             color: #FFFFFF;
             font: inherit;
             font-weight: 700;
             cursor: pointer;
         }
         button:hover {
-            background: #0A4A37;
+            background: #014A43;
         }
         .codigo {
             margin-top: 20px;

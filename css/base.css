@@ -6,10 +6,10 @@
       colores, estilos generales y botones
    -------------------------------------------------------------------------- */
 :root {
-    --verde: #0F6B4F;
-    --verde-oscuro: #0A4A37;
-    --verde-texto: #0A5A40;
-    --verde-claro: #E6F4EE;
+    --verde: #01635A;
+    --verde-oscuro: #014A43;
+    --verde-texto: #01574F;
+    --verde-claro: #DEF2EE;
     --verde-suave: #F4FAF7;
     --verde-borde: #CFE7DB;
     --verde-borde-2: #9FD3BC;

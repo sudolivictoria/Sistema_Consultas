@@ -93,7 +93,7 @@
 }
 .tarjeta-inicio:hover {
     transform: translateY(-4px);
-    box-shadow: 0 14px 30px rgba(15, 107, 79, 0.14);
+    box-shadow: 0 14px 30px rgba(1, 99, 90, 0.14);
     border-color: var(--verde-borde-2);
     color: var(--texto);
 }
