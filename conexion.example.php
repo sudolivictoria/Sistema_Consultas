@@ -16,8 +16,9 @@ try {
     $conexion->set_charset("utf8mb4");
 } catch (mysqli_sql_exception $ex) {
     error_log('Error de conexión a MySQL: ' . $ex->getMessage());
-    http_response_code(500);
-    exit('El sistema no está disponible en este momento. Intente más tarde.');
+    require_once __DIR__ . '/inc/error_servidor.php';
+    pagina_error_servidor(503, 'Sistema no disponible', 'No se pudo conectar con la base de datos. Intente de nuevo en unos minutos.');
+    exit;
 }
 
 //----Llave del índice HMAC de claves de parques y gerencias (ver inc/acceso_parque.php).

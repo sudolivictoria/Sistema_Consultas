@@ -14,11 +14,11 @@ unset($raizWeb, $raizSitio);
 
 /* --------------------------- ERRORES INESPERADOS --------------------------- */
 //----Handler global de excepciones: registra el detalle en el log de PHP
-//----y muestra un mensaje genérico (no expone errores técnicos).
+//----y muestra la página de error (no expone errores técnicos).
 set_exception_handler(function ($ex) {
     error_log('Error no controlado: ' . $ex->getMessage() . ' en ' . $ex->getFile() . ':' . $ex->getLine());
-    http_response_code(500);
-    echo '<p style="font-family: sans-serif; padding: 24px">Ocurrió un error inesperado. Intente de nuevo; si el problema continúa, avise a soporte técnico.</p>';
+    require_once __DIR__ . '/error_servidor.php';
+    pagina_error_servidor(500, 'Ocurrió un error inesperado', 'No se pudo completar la operación. Intente de nuevo.');
 });
 
 //----Ruta física del PDF de normativa (lo sube el panel, lo muestra el sitio público)
